@@ -23,3 +23,9 @@ test('cursor requests keep full string ids',async t=>{
   assert.equal((await all('roles')).length,2)
   assert.equal(calls[1],'api/v1/roles?limit=512&after='+id)
 })
+import {changes,groups} from '../src/scripts/grants.js'
+test('grant delta ignores hidden records outside the authorized catalog',()=>{
+  const items=[{name:'app.write',id:'1'},{name:'app.read',id:'2'}]
+  assert.equal(groups(items)[0].children.length,2)
+  assert.deepEqual(changes(items,new Set(['1','hidden']),['1','2']),[{id:'2',name:'app.read',add:true}])
+})
