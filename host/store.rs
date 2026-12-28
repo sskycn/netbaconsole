@@ -24,17 +24,17 @@ pub type ResultBox<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 // out IDs. A restart skips unused IDs. No clock or distributed workers.
 fn ids(home: &Path, init: bool) -> ResultBox<Arc<dyn SnowflakeIdGenerator>> {
     let path = home.join("high-water");
-    let start = if init {
-        1_u64
-    } else {
-        fs::read_to_string(&path)?.parse()?
-    };
     let lock = fs::File::options()
         .write(true)
         .create(true)
         .truncate(false)
         .open(home.join("owner"))?;
     lock.try_lock()?;
+    let start = if init {
+        1_u64
+    } else {
+        fs::read_to_string(&path)?.parse()?
+    };
     let state = Mutex::new((start, start));
     Ok(Arc::new(move || {
         let _owner = &lock;
