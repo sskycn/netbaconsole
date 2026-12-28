@@ -13,7 +13,11 @@
       <div id="tree"></div>
       <div id="changes" aria-live="polite" class="nb-secondary"></div>
       <div role="alert" id="save-error" class="nb-alert nb-alert-danger" hidden></div>
-      <footer class="nb-actions"><nb-button id="undo" disabled>取消修改</nb-button><nb-button variant="primary" id="save" disabled>保存授权</nb-button></footer>
+      <div id="progress" role="status" class="nb-secondary" hidden></div>
+      <footer class="nb-actions">
+        <button type="button" id="verify" class="nb-button nb-button-primary" hidden>重新核对</button>
+        <a href="./index.html" id="leave" class="nb-link" hidden>放弃草稿并返回工作台</a>
+        <nb-button id="undo" disabled>取消修改</nb-button><nb-button variant="primary" id="save" disabled>保存授权</nb-button></footer>
     </section>
   </div>
   <nb-use src="../components/editor.html" title="新增权限"><nb-input label="权限标识" name="name" placeholder="例如 reports.read" required></nb-input></nb-use>

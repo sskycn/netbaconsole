@@ -422,3 +422,19 @@ test('角色和公共客户端列表按游标翻页，名称搜索覆盖其他�
     await expect(next).toBeDisabled()
   }
 })
+
+test('新增权限后可见，重复标识保留草稿',async({page})=>{
+  await login(page)
+  await page.goto(server.url+'permissions.html')
+  const name='reports.audit'
+  async function create(){
+    await page.locator('#new-permission').click()
+    await page.locator('#editor [name=name]').fill(name)
+    await button(page,'保存').click()
+  }
+  await create()
+  await expect(page.locator('#tree').getByText(name,{exact:true})).toBeVisible()
+  await create()
+  await expect(page.locator('#editor .nb-error')).toContainText('权限标识已存在')
+  await expect(page.locator('#editor [name=name]')).toHaveValue(name)
+})

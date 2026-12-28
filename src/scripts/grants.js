@@ -14,3 +14,15 @@ export function changes(items, original, values) {
   return items.filter(p=>original.has(p.id)!==selected.has(p.id))
     .map(p=>({...p,add:selected.has(p.id)}))
 }
+
+// Acknowledged writes that have since changed require a fresh user decision.
+export function reconcile(actual,pending,acknowledged) {
+  const draft=new Set(actual), conflicts=[]
+  for (const {id,name,add} of pending) {
+    if (actual.has(id)===add) continue
+    if (acknowledged.has(id)) conflicts.push(name)
+    else if (add) draft.add(id)
+    else draft.delete(id)
+  }
+  return {draft,conflicts}
+}

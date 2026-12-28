@@ -1,8 +1,13 @@
 <nb-layout src="../layouts/app.html" title="角色管理" nav="roles" access="policy">
   <nb-slot name="actions"><nb-button id="new-role" variant="primary">＋ 新增角色</nb-button></nb-slot>
   <div id="records"></div>
+  <div id="detail-error" role="alert" class="nb-alert nb-alert-danger" hidden>
+    <span id="detail-message"></span>
+    <nb-button id="retry-role">重试加载角色</nb-button>
+  </div>
   <section class="nb-card nb-card-body nb-stack" id="detail" hidden>
     <header class="nb-page-header"><h2 class="nb-heading" id="role-name"></h2><a class="nb-button nb-button-outline" id="grants" href="./permissions.html">分配权限</a></header>
+    <span id="off-page" class="nb-secondary" hidden>当前角色不在本页</span>
     <div class="nb-flex" id="permissions"></div>
     <a class="nb-link" id="view-users" data-right="read" href="./users.html">查看关联用户 →</a>
   </section>

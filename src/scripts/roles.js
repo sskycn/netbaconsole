@@ -1,48 +1,79 @@
 import {createListPage} from '@netba/ui/list-page'
-import {api, all, post} from './api.js'
-import {start, $, params, own, node, problem, life} from './app.js'
+import {api, all, post, Failure} from './api.js'
+import {start, $, params, own, node, life} from './app.js'
 import {editor} from './editor.js'
 import {labels,pagination,catalogSource} from './table.js'
 
 start(async () => {
-  let selected, editId, pending
+  let selected=params.get('role'), editing, pending, saved
+  let visible=new Set(), explicit=!!selected, initial=!!selected
+  if (params.has('role') && !/^[1-9]\d{0,19}$/.test(selected)) throw new Failure(404)
   const source=catalogSource('roles')
-  let firstId
-  $('#records').addEventListener('nb:load',()=>{
-    if (!selected && !pending && firstId) detail(firstId).catch(problem)
+  const records=$('#records')
+  function clearDetail() {
+    pending?.abort()
+    $('#detail').hidden=true
+    $('#detail-error').hidden=true
+  }
+  records.addEventListener('nb:querychange',()=>{
+    explicit=initial=false
+    clearDetail()
+  },{signal:life.signal})
+  records.addEventListener('nb:load',()=>{
+    const id=explicit || visible.has(selected) ? selected : visible.values().next().value
+    explicit=false
+    if (initial) {
+      initial=false
+      $('#off-page').hidden=visible.has(id)
+    } else if (id) detail(id)
+    else {
+      clearDetail()
+      selected=null
+      history.replaceState(null,'',location.pathname)
+    }
   },{signal:life.signal})
   const open = editor(async ({name},{signal,setErrors})=>{
     try {
-      const role = editId ? await api('roles/'+editId,{method:'PATCH',data:{name},signal}) : await post('roles',{name},signal)
-      if (!signal.aborted) selected = role.id
+      let role
+      if (editing) {
+        const path='roles/'+editing.id
+        const current=await api(path,{signal})
+        if (current.name!==editing.name) return setErrors({name:'角色名称已变更为“'+current.name+'”，请刷新后重新编辑'})
+        role=await api(path,{method:'PATCH',data:{name},signal})
+      } else role=await post('roles',{name},signal)
+      saved=role.id
     } catch (e) {
       if (e.status===409) return setErrors({name:'角色名称已被使用'})
       throw e
     }
   },async ()=>{
-    try {
-      await Promise.all([list.refresh(),detail(selected)])
-    } catch(e) {problem(e)}
+    initial=false
+    selected=saved
+    explicit=true
+    clearDetail()
+    await list.refresh()
   })
-  $('#new-role').onclick = e=>{editId=null;open('新增角色',{},e.currentTarget)}
+  $('#new-role').onclick = e=>{editing=null;open('新增角色',{},e.currentTarget)}
+  $('#retry-role').onclick=()=>detail(selected)
+  if (initial) await detail(selected,true)
   const list=own(createListPage('#records',{table:{
     labels,caption:'全局角色',rowKey:'id',search:{placeholder:'搜索角色名称'},pagination:pagination(),
     async dataSource(query,ctx){
       const result=await source(query,ctx)
-      if (!ctx.signal.aborted) firstId=result.rows[0]?.id
+      if (!ctx.signal.aborted) visible=new Set(result.rows.map(row=>row.id))
       return result
     },
     columns:[
       {field:'name',title:'角色名称',searchable:true,sortable:true,render(name,row){
         const trigger=node('button',name,'nb-button nb-button-ghost nb-button-sm')
-        trigger.onclick=()=>detail(row.id).catch(problem)
+        trigger.onclick=()=>detail(row.id)
         return trigger
       }},
       {field:'id',title:'角色 ID'},
       {field:'action',title:'操作',align:'end',render(_,row){
         const bar=node('div','','row-actions')
         const edit=node('button','编辑','nb-button nb-button-ghost nb-button-sm')
-        edit.onclick=()=>{editId=row.id;open('编辑角色',{name:row.name},edit)}
+        edit.onclick=()=>{editing=row;open('编辑角色',{name:row.name},edit)}
         const grants=node('a','分配权限','nb-button nb-button-ghost nb-button-sm')
         grants.href='permissions.html?role='+row.id
         bar.append(edit,grants)
@@ -50,14 +81,16 @@ start(async () => {
       }}
     ]
   }}))
-  async function detail(id) {
-    pending?.abort()
-    pending=new AbortController()
+  async function detail(id,deepLink=false) {
+    clearDetail()
+    selected=id
+    const request=new AbortController()
+    pending=request
     const signal=AbortSignal.any([pending.signal,life.signal])
     try {
       const [role,permissions]=await Promise.all([api('roles/'+id,{signal}),all('roles/'+id+'/permissions',signal)])
       if (signal.aborted) return
-      selected=id
+      $('#off-page').hidden=visible.has(id)
       history.replaceState(null,'','?role='+id)
       $('#detail').hidden=false
       $('#role-name').textContent=role.name+' · 全局权限'
@@ -65,8 +98,13 @@ start(async () => {
       if (!permissions.length) $('#permissions').textContent='尚未分配权限'
       $('#grants').href='permissions.html?role='+id
       $('#view-users').href='users.html?role='+id
-    } catch (e) { if (!signal.aborted) throw e }
+    } catch (e) {
+      if (signal.aborted) return
+      if (deepLink && e.status===404) throw e
+      $('#detail-message').textContent='角色 '+id+' 加载失败'
+      $('#detail-error').hidden=false
+    } finally {
+      if (pending===request) pending=null
+    }
   }
-  const id=params.get('role')
-  if (id && /^\d+$/.test(id)) await detail(id)
 })
