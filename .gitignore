@@ -1,0 +1,8 @@
+/dist/
+/target/
+/node_modules/
+/test-results/
+/playwright-report/
+/.local/
+/.netbaui*
+/.dist.netbaui-state.json
