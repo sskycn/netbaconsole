@@ -1,5 +1,11 @@
 # Netba Console
 
+## Upstream API requests
+
+When Netba Console needs a new or changed API from an upstream project, notify that project's work thread and ask it to implement the change. Describe the use case, expected inputs and outputs, authorization requirements, and acceptance criteria.
+
+If you cannot identify or reach the upstream thread, tell the user which project and API are needed and provide the request for forwarding.
+
 ## Task completion
 
 After every task that changes the repository, complete the following Git workflow.
