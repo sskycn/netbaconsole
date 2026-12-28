@@ -1,0 +1,85 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync,cpSync,readFileSync,readdirSync,rmSync,appendFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { join,resolve } from 'node:path'
+import { spawn,execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { chromium } from '@playwright/test'
+import { service } from './host.mjs'
+
+const cli=resolve('node_modules/.bin/netbaui')
+function digest(dir) {
+  const hash=createHash('sha256')
+  for (const file of readdirSync(dir,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>join(f.parentPath,f.name)).sort()){
+    const code=readFileSync(file)
+    assert.doesNotMatch(code.toString(),/\/Users\/|\/private\/tmp\/|node_modules|fixtures\/|@playwright|compiler\/src|<nb-/)
+    hash.update(file.slice(dir.length)).update(code)
+  }
+  return hash.digest('hex')
+}
+test('reproducible production graph and external watch',async t=>{
+  const cwd=mkdtempSync(join(tmpdir(),'console-watch-'))
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}))
+  for(const name of ['src','netbaui.config.json']) cpSync(name,join(cwd,name),{recursive:true})
+  execFileSync(cli,['build'],{cwd})
+  assert.equal(digest(join(cwd,'dist')),digest(resolve('dist')))
+  const watcher=spawn(cli,['watch'],{cwd})
+  t.after(()=>watcher.kill())
+  const rebuilt=()=>once(watcher.stdout,'data',{signal:AbortSignal.timeout(12000)})
+  await rebuilt()
+  const ready=rebuilt()
+  appendFileSync(join(cwd,'src/styles/console.css'),'\n.watch-test {color:red}')
+  await ready
+  assert.match(readFileSync(join(cwd,'dist/styles/console.css'),'utf8'),/watch-test/)
+  watcher.kill()
+  await once(watcher,'exit')
+})
+test('static files under root and /console/ with deep links and modules',async t=>{
+  const cwd=mkdtempSync(join(tmpdir(),'console-web-'))
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}))
+  for(const name of ['src','netbaui.config.json']) cpSync(name,join(cwd,name),{recursive:true})
+  execFileSync(cli,['build','--base','/','--out-dir','web'],{cwd})
+  execFileSync(cli,['build','--base','/console/','--out-dir','sub'],{cwd})
+  cpSync(join(cwd,'sub'),join(cwd,'web/console'),{recursive:true})
+  const staticHost=spawn('python3',['-u','-m','http.server','18644','--bind','127.0.0.1','--directory','web'],{cwd})
+  t.after(()=>staticHost.kill())
+  await once(staticHost.stdout,'data',{signal:AbortSignal.timeout(5000)})
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  for (const base of ['/','/console/']){
+    const origin='http://127.0.0.1:18644'+base
+    const result=await page.goto(origin+'login.html')
+    assert.equal(result.status(),200)
+    await page.locator('button').click()
+    await page.waitForSelector('.nb-error')
+    assert.equal((await fetch(origin+'user.html?id=12')).status,200)
+    assert.equal((await fetch(origin+'missing.html')).status,404)
+    for (const [file,mime] of [['scripts/login.js','javascript'],['styles/console.css','css']]){
+      assert.ok((await fetch(origin+file)).headers.get('content-type').includes(mime))
+    }
+  }
+  assert.deepEqual(errors,[])
+})
+test('Rust subpath, TLS, static 404 and current identity',async t=>{
+  const server=await service(18645,'/console/')
+  t.after(()=>server.close())
+  const browser=await chromium.launch()
+  t.after(()=>browser.close())
+  const page=await browser.newPage({ignoreHTTPSErrors:true})
+  await page.goto(server.url)
+  await page.waitForSelector('[name=username]')
+  await page.fill('[name=username]','admin')
+  await page.fill('[name=password]',server.password)
+  await page.click('button[type=submit]')
+  await page.waitForSelector('#content')
+  await page.goto(server.url+'users.html')
+  await page.waitForSelector('tbody a')
+  await page.reload()
+  await page.waitForSelector('tbody a')
+  assert.equal((await page.goto(server.url+'missing.html')).status(),404)
+})

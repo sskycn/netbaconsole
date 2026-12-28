@@ -1,0 +1,81 @@
+import {test,expect} from '@playwright/test'
+import {service} from './host.mjs'
+
+let server
+test.beforeAll(async () => {
+  server = process.env.QA_URL ? {url:process.env.QA_URL,password:process.env.QA_PASSWORD} : await service(18543)
+})
+test.afterAll(async () => server?.close?.())
+test.beforeEach(async ({page})=>{
+  page.on('pageerror',error=>console.log('pageerror',error.message))
+  page.on('response',r=>{if(r.status()>=400) console.log(r.status(),new URL(r.url()).pathname)})
+  await page.goto(server.url+'login.html')
+})
+const button=(page,name)=>page.getByRole('button',{name,exact:true})
+async function login(page){
+  await page.locator('[name=username]').fill('admin')
+  await page.locator('[name=password]').fill(server.password)
+  await button(page,'登录').click()
+  await expect(page.locator('#content')).toBeVisible()
+}
+async function users(page){
+  await login(page)
+  await page.locator('[data-nb-id=users]').click()
+  await expect(page.locator('tbody')).toContainText('admin')
+}
+test('登录、用户新增、编辑、刷新、详情和状态',async ({page})=>{
+  await users(page)
+  await page.locator('#add').click()
+  await page.locator('[name=username]').fill('admin')
+  await page.locator('[name=password]').fill(server.password)
+  await button(page,'保存').click()
+  await expect(page.locator('.nb-error')).toContainText('已被使用')
+  await page.locator('[name=username]').fill('test.ada')
+  await button(page,'保存').click()
+  const row=page.getByRole('row').filter({hasText:'test.ada'})
+  await expect(row).toBeVisible()
+  await row.getByText('编辑').click()
+  await page.locator('[name=username]').fill('test.ada-l')
+  await button(page,'保存').click()
+  await expect(row).toContainText('test.ada-l')
+  await page.reload()
+  await expect(row).toContainText('test.ada-l')
+  const search=page.getByRole('searchbox')
+  await search.fill('ada-l')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/q=ada-l/)
+  await row.getByRole('link').click()
+  await expect(page.locator('#name')).toHaveText('test.ada-l')
+  await page.locator('#back').click()
+  await expect(search).toHaveValue('ada-l')
+  for (const action of ['停用','启用']){
+    await row.getByRole('button',{name:action}).click()
+    await page.getByRole('dialog').getByRole('button',{name:action}).click()
+    await expect(row.locator('.nb-badge')).toHaveText(action)
+  }
+  await page.locator('#account').click()
+  await page.locator('#logout').click()
+  await expect(page).toHaveURL(/login.html/)
+})
+test('登录校验、拒绝、网络失败、重复提交与过期跳转',async ({page})=>{
+  await button(page,'登录').click()
+  await expect(page.locator('.nb-error')).toHaveCount(2)
+  await page.locator('[name=username]').fill('admin')
+  await page.locator('[name=password]').fill('invalid')
+  await button(page,'登录').click()
+  await expect(page.locator('[role=alert]')).toContainText('用户名或密码错误')
+  await page.route('**/authentication/login',route=>route.abort(),{times:1})
+  await button(page,'登录').click()
+  await expect(page.locator('[role=alert]')).toContainText('无法连接')
+  await page.locator('[name=password]').fill(server.password)
+  let count=0
+  page.on('request',r=>{if(r.url().endsWith('/authentication/login')) count++})
+  await page.locator('form').evaluate(el=>{el.requestSubmit();el.requestSubmit()})
+  await expect(page.locator('#content')).toBeVisible()
+  expect(count).toBe(1)
+  await page.context().clearCookies()
+  await page.goto(server.url+'users.html?q=ada')
+  await expect(page).toHaveURL(/login.html\?next=/)
+  await login(page)
+  await expect(page).toHaveURL(/users.html.*q=ada/)
+})
