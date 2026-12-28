@@ -16,6 +16,13 @@ export class Failure extends Error {
     this.status = status
   }
 }
+// Invalidate in-memory list snapshots across tabs without sharing records.
+export let revision=0
+let updates=typeof window!=='undefined' && window.BroadcastChannel ? new BroadcastChannel('netba-console') : null
+if (updates) {
+  updates.onmessage=()=>{revision++}
+  addEventListener('pagehide',()=>{updates.close();updates=null},{once:true})
+}
 let leaving = false
 export function signOut(restore = false) {
   if (leaving) return
@@ -36,6 +43,10 @@ export async function api(path, {method='GET',data,signal} = {}) {
       body:data === undefined ? undefined : JSON.stringify(data),
       signal:signal ? AbortSignal.any([signal,deadline]) : deadline
     })
+    if (write || [401,403].includes(response.status)) {
+      revision++
+      if (write && response.ok && updates) updates.postMessage('changed')
+    }
     if (response.status === 401 && !login && path !== 'credentials/password') signOut(true)
     if (response.ok && response.status !== 204) result = await response.json()
   } catch {
@@ -50,14 +61,38 @@ export async function api(path, {method='GET',data,signal} = {}) {
   return result
 }
 export const post = (path, data = {}, signal) => api(path, {method:'POST',data,signal})
-export async function all(path, signal) {
-  const rows = [], key = path.split('/').pop()
+
+export function windowOf(page,key,cursor,limit) {
+  const rows=page?.[key]
+  const field=key==='clients'?'client_id':'id'
+  if (!Array.isArray(rows) || rows.length>limit || typeof page.has_more!=='boolean' ||
+      rows.some(row=>typeof row?.[field]!=='string' || !row[field]) ||
+      (page.has_more && (!rows.length || typeof page.next!=='string' || !page.next || page.next===cursor))) {
+    throw new Failure(502)
+  }
+  return {rows,nextCursor:page.has_more?page.next:undefined}
+}
+
+export async function batch(path,after,seen,signal) {
+  const params=new URLSearchParams({limit:512})
+  if (after) params.set('after',after)
+  const page=await api(path+'?'+params,{signal})
+  signal?.throwIfAborted()
+  const result=windowOf(page,path.split('/').pop(),after,512)
+  if (result.nextCursor) {
+    if (seen.has(result.nextCursor)) throw new Failure(502)
+    seen.add(result.nextCursor)
+  }
+  return result
+}
+
+export async function all(path,signal) {
+  const rows=[], seen=new Set()
   let after
   do {
-    const page = await api(path + '?limit=512' + (after ? '&after=' + encodeURIComponent(after) : ''), {signal})
-    rows.push(...page[key])
-    if (!page.has_more) return rows
-    if (!page.next || after === page.next) throw new Failure(502)
-    after = page.next
+    const page=await batch(path,after,seen,signal)
+    rows.push(...page.rows)
+    after=page.nextCursor
   } while (after)
+  return rows
 }

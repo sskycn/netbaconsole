@@ -17,10 +17,10 @@ export function editor(save, refresh) {
       panel.close()
     }
   })
-  host.addEventListener('nb:submitsuccess', () => {
+  host.addEventListener('nb:submitsuccess', async () => {
     panel.close()
     toast.success('已保存')
-    refresh()
+    if (await refresh()===false) toast.error('已保存，但列表刷新失败，请重新加载')
   })
   host.addEventListener('nb:close',()=>form.load({}))
   return (title,values,trigger) => {

@@ -94,3 +94,85 @@ test('catalog uses the service cursor unchanged, rejects a stuck cursor and supp
   assert.deepEqual(last.rows,[roles[0]])
   assert.equal(last.nextCursor,undefined)
 })
+
+test('reject malformed responses and longer cycles before publishing a partial catalog',async t=>{
+  const roles=[{id:'1'}]
+  const invalid=[null,{}, {roles}, {roles:[null],has_more:false}, {roles,has_more:0},
+    {roles:[],has_more:true,next:'a'}, {roles,has_more:true}, {roles,has_more:true,next:3}]
+  let response
+  t.mock.method(globalThis,'fetch',async()=>Response.json(response))
+  for (response of invalid) await assert.rejects(all('roles'),{status:502})
+  const tokens=['A','B','A']
+  globalThis.fetch.mock.mockImplementation(async()=>Response.json({roles,next:tokens.shift(),has_more:true}))
+  await assert.rejects(all('roles'),{status:502})
+  assert.equal(globalThis.fetch.mock.callCount(),invalid.length+3)
+})
+
+const context=()=>({signal:new AbortController().signal})
+function catalogFixture(t,path,length=10000,format=i=>'staff-'+String(i).padStart(5,'0')){
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    const params=new URL(url,'https://console.test').searchParams
+    calls.push(params.get('after'))
+    const start=Number(params.get('after')?.slice(3) || 0)
+    const end=Math.min(length,start+Number(params.get('limit')))
+    const rows=Array.from({length:end-start},(_,n)=>{
+      const id=String(start+n+1), name=format(start+n)
+      return path==='roles'?{id,name}:{client_id:id,metadata:{name}}
+    })
+    return Response.json({[path]:rows,next:'A+/'+end,has_more:end<length})
+  })
+  return calls
+}
+
+for (const path of ['roles','clients']) test(path+' search reuses batches and refreshes the same position',async t=>{
+  const calls=catalogFixture(t,path)
+  const read=catalogSource(path)
+  const query={search:'STAFF',pageSize:10}
+  const first=await read(query,context())
+  const next={...query,cursor:first.nextCursor}
+  const second=await read(next,context())
+  assert.equal(second.rows[0].id ?? second.rows[0].client_id,'11')
+  assert.deepEqual((await read(query,context())).rows,first.rows)
+  assert.equal(calls.length,1)
+  await read(query,context())
+  await read({...query,pageSize:20},context())
+  await read({...query,search:'staff-0'},context())
+  assert.deepEqual(calls,[null,null,null,null])
+})
+
+test('sorted search scans 10000 rows once and keeps deterministic name ties',async t=>{
+  const calls=catalogFixture(t,'roles',10000,()=> 'staff')
+  const read=catalogSource('roles')
+  const query={search:'',sort:{field:'name',direction:'desc'},pageSize:10}
+  const first=await read(query,context())
+  assert.equal(first.rows[0].id,'10000')
+  const second=await read({...query,cursor:first.nextCursor},context())
+  assert.equal(second.rows[0].id,'9990')
+  assert.equal(calls.length,20)
+  assert.equal(calls[1],'A+/512')
+  assert.equal((await read({...query,sort:{field:'name',direction:'asc'}},context())).rows[0].id,'1')
+  assert.equal(calls.length,40)
+})
+
+test('sparse search follows opaque cursors until a match beyond the visible window',async t=>{
+  const calls=catalogFixture(t,'roles',2500,i=>i%1200?'other':'match')
+  const read=catalogSource('roles')
+  const first=await read({search:'match',pageSize:2},context())
+  assert.deepEqual(first.rows.map(r=>r.id),['1','1201'])
+  const last=await read({search:'match',pageSize:2,cursor:first.nextCursor},context())
+  assert.deepEqual(last.rows.map(r=>r.id),['2401'])
+  assert.equal(last.nextCursor,undefined)
+  assert.deepEqual(calls,[null,'A+/512','A+/1024','A+/1536','A+/2048'])
+})
+
+test('oversized sorted catalog falls back to re-reading by stable boundary',async t=>{
+  const calls=catalogFixture(t,'roles',17000)
+  const read=catalogSource('roles')
+  const q={pageSize:10,sort:{field:'name',direction:'desc'}}
+  const first=await read(q,context())
+  const next=await read({...q,cursor:first.nextCursor},context())
+  assert.equal(first.rows[0].id,'17000')
+  assert.equal(next.rows[0].id,'16990')
+  assert.equal(calls.length,68)
+})

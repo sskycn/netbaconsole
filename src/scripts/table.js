@@ -1,4 +1,4 @@
-import {api, all, Failure} from './api.js'
+import {api, batch, revision, windowOf} from './api.js'
 
 export const labels = {
   search:'搜索', clear:'重置筛选', refresh:'刷新', all:'全部', actions:'操作', noResults:'没有符合条件的记录',
@@ -35,14 +35,6 @@ export function encode({search,pageSize,filters,sort},after) {
   return params
 }
 
-function windowOf(page,key,cursor) {
-  if (!Array.isArray(page[key]) || typeof page.has_more!=='boolean' ||
-    (page.has_more && (!page[key].length || typeof page.next!=='string' || !page.next || page.next===cursor))) {
-    throw new Failure(502)
-  }
-  return {rows:page[key],nextCursor:page.has_more?page.next:undefined}
-}
-
 // DataTable remembers normal forward navigation. After a deep link or reload,
 // resolve a missing predecessor lazily, using IAM's reverse order and the same
 // exclusive boundary. Only the table sees the direction prefix. Both the
@@ -54,10 +46,10 @@ export function directorySource(onResult) {
     if (cursor?.startsWith('before:')) {
       const sort={field:query.sort?.field || 'id',direction:query.sort?.direction==='desc'?'asc':'desc'}
       const reverse=encode({...query,sort},after)
-      after=windowOf(await api('directory?'+reverse,{signal}),'rows',after).nextCursor
+      after=windowOf(await api('directory?'+reverse,{signal}),'rows',after,query.pageSize).nextCursor
     }
     const search=encode(query,after)
-    const result=windowOf(await api('directory?'+search,{signal}),'rows',after)
+    const result=windowOf(await api('directory?'+search,{signal}),'rows',after,query.pageSize)
     signal.throwIfAborted()
     if (after && !cursor.startsWith('after:')) result.previousCursor='before:'+after
     if (result.nextCursor) result.nextCursor='after:'+result.nextCursor
@@ -66,32 +58,72 @@ export function directorySource(onResult) {
   }
 }
 
-// IAM's roles and clients endpoints only support ID order. For a name
-// query, filter the complete authorized catalog and resume by stable key.
+// IAM orders these catalogs by ID. Name search can stop at the first
+// extra match. Global name ordering must examine every batch.
+const maxCachedRows=16384
+function startAfter(rows,follows) {
+  let lo=0, hi=rows.length
+  while (lo<hi) {
+    const mid=Math.floor((lo+hi)/2)
+    if (follows(rows[mid])) hi=mid
+    else lo=mid+1
+  }
+  return lo
+}
+
 export function catalogSource(path) {
   const id=path==='roles'?row=>row.id:row=>row.client_id
   const name=path==='roles'?row=>row.name:row=>row.metadata.name
-  return async ({cursor,pageSize,search,sort},{signal})=>{
+  let cache
+  return async ({cursor,pageSize,search='',sort,filters},{signal})=>{
+    const previous=cache
+    cache=undefined
     if (!search && !sort) {
       const params=new URLSearchParams({limit:pageSize})
       if (cursor) params.set('after',cursor)
-      return windowOf(await api(path+'?'+params,{signal}),path,cursor)
+      return windowOf(await api(path+'?'+params,{signal}),path,cursor,pageSize)
     }
     const needle=search.toLowerCase()
-    const matches=(await all(path,signal)).filter(row=>name(row).toLowerCase().includes(needle))
     const key=row=>[sort?name(row):'',id(row)]
     function compare([a,x],[b,y]) {
       const order=a.localeCompare(b) || x.length-y.length || x.localeCompare(y)
       return sort?.direction==='desc' ? -order : order
     }
-    if (sort) matches.sort((a,b)=>compare(key(a),key(b)))
     const boundary=cursor && JSON.parse(cursor)
-    const rows=[]
-    for (const row of matches) {
-      if (boundary && compare(key(row),boundary)<=0) continue
-      if (rows.length===pageSize) return {rows,nextCursor:JSON.stringify(key(rows.at(-1)))}
-      rows.push(row)
+    const follows=row=>!boundary || compare(key(row),boundary)>0
+    const order=(a,b)=>compare(key(a),key(b))
+    const query=JSON.stringify([revision,search,sort,filters,pageSize])
+    // Re-requesting the same position is a refresh. Never let a cancelled
+    // traversal publish a partially filled or partially sorted cache.
+    const scan=previous?.query===query && previous.cursor!==cursor ? previous :
+      {query,rows:[],seen:new Set(),done:false}
+    let overflow=false
+    while (!scan.done && (sort || scan.rows.length-startAfter(scan.rows,follows)<=pageSize)) {
+      const page=await batch(path,scan.after,scan.seen,signal)
+      scan.after=page.nextCursor
+      scan.done=!scan.after
+      for (const row of page.rows) {
+        if (!name(row).toLowerCase().includes(needle)) continue
+        scan.rows.push(row)
+      }
+      if (scan.rows.length>maxCachedRows) {
+        // Keep only candidates for this window. A later move can rebuild
+        // from the stable boundary without retaining the entire catalog.
+        overflow=true
+        scan.rows=scan.rows.filter(follows)
+        if (sort) scan.rows.sort(order)
+        scan.rows=scan.rows.slice(0,pageSize+1)
+      }
+      if (sort && scan.done) scan.rows.sort(order)
     }
+    signal.throwIfAborted()
+    if (!overflow) {
+      scan.cursor=cursor
+      cache=scan
+    }
+    const start=startAfter(scan.rows,follows)
+    const rows=scan.rows.slice(start,start+pageSize)
+    if (start+pageSize<scan.rows.length) return {rows,nextCursor:JSON.stringify(key(rows.at(-1)))}
     return {rows}
   }
 }

@@ -1,5 +1,9 @@
 <nb-layout src="../layouts/app.html" nav="users" title="用户详情" access="read">
   <nb-slot name="actions"><a class="nb-button" href="./users.html" id="back">返回列表</a><nb-button id="edit" variant="primary" data-right="manage">编辑用户</nb-button></nb-slot>
+  <div class="nb-alert nb-alert-danger" id="reload-error" role="alert" hidden>
+    <span id="reload-message"></span>
+    <nb-button id="retry-user">重新加载用户</nb-button>
+  </div>
   <section class="nb-card nb-card-body">
     <h2 class="nb-heading">基本信息</h2>
     <dl class="nb-descriptions">

@@ -1,5 +1,9 @@
 <nb-layout src="../layouts/app.html" nav="users" title="用户管理" access="read">
   <nb-slot name="actions"><nb-button variant="primary" id="add" data-right="manage">＋ 新增用户</nb-button></nb-slot>
+  <div class="nb-alert nb-alert-danger" id="roles-error" role="alert" hidden>
+    无法加载角色名称，已有筛选条件保持不变。
+    <nb-button id="retry-roles">重新加载角色</nb-button>
+  </div>
   <div id="records"></div>
   <nb-include src="../components/user-editor.html"></nb-include>
   <script type="module" src="../scripts/users.js"></script>

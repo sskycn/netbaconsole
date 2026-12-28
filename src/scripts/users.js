@@ -2,12 +2,19 @@ import { createListPage } from '@netba/ui/list-page'
 import { confirm } from '@netba/ui/components/confirm'
 import { toast } from '@netba/ui/components/toast'
 import { $, start, params, own, node, problem, life } from './app.js'
-import { all, post } from './api.js'
+import { all, post, Failure } from './api.js'
 import { userEditor } from './editor.js'
 import { labels, options, directorySource } from './table.js'
 
 start(async (me, can) => {
-  const roles = can('policy') ? new Map((await all('roles',life.signal)).map(r=>[r.id,r.name])) : null
+  const roles = can('policy') ? new Map() : null
+  const role=params.get('role')
+  if (role) {
+    if (!roles) throw new Failure(403)
+    if (!/^[1-9]\d{0,19}$/.test(role)) throw new Failure(400)
+    roles.set(role,'#'+role)
+  }
+  const choices=Array.from(roles || [],([value,label])=>({value,label}))
   const initial = options(params,roles)
   let current
   const source = directorySource(search=>{ current=search })
@@ -25,9 +32,13 @@ start(async (me, can) => {
     {field:'status',title:'账户状态',filter:{type:'select',options:[{value:'active',label:'启用'},{value:'disabled',label:'停用'}]},
       render:status=>status==='active' ? node('span','启用','nb-badge nb-badge-success nb-badge-dot') : node('span','停用','nb-badge nb-badge-danger nb-badge-dot')}
   ]
-  if (roles) columns.push({field:'role',title:'全局角色',
-    filter:{type:'select',options:Array.from(roles,([value,label])=>({value,label}))},
-    format:(_,row)=>row.roles?.map(id=>roles.get(id) || '#'+id).join('、') || '—'})
+  const roleNames=ids=>ids.map(id=>roles.get(id) || '#'+id).join('、') || '—'
+  if (roles) columns.push({field:'role',title:'全局角色',filter:{type:'select',options:choices},
+    render(_,row) {
+      const cell=node('span',roleNames(row.roles || []))
+      cell.dataset.roles=(row.roles || []).join(',')
+      return cell
+    }})
   columns.push({field:'actions',title:'操作',align:'end',render(_,row) {
     const bar = node('div','','row-actions')
     if (can('manage')) {
@@ -58,4 +69,32 @@ start(async (me, can) => {
     search:{placeholder:'搜索用户名或用户 ID'},
     dataSource:source
   }}))
+  if (roles) {
+    // NetbaUI binds its select to the options array by index. Populate both
+    // in place so a late response preserves cursor history and in-flight reads.
+    const select=$('#records .nb-data-toolbar label:last-of-type select')
+    const retry=$('#retry-roles')
+    async function loadRoles() {
+      retry.disabled=true
+      try {
+        const catalog=await all('roles',life.signal)
+        for (const row of catalog) roles.set(row.id,row.name)
+        const selected=list.getState().filters.role
+        choices.length=0
+        select.length=1
+        for (const [value,label] of roles) {
+          select.add(new Option(label,String(choices.length),false,value===selected))
+          choices.push({value,label})
+        }
+        for (const cell of document.querySelectorAll('#records [data-roles]')) {
+          if (cell.dataset.roles) cell.textContent=roleNames(cell.dataset.roles.split(','))
+        }
+        $('#roles-error').hidden=true
+      } catch {
+        if (!life.signal.aborted) $('#roles-error').hidden=false
+      } finally { retry.disabled=false }
+    }
+    retry.onclick=loadRoles
+    loadRoles()
+  }
 })

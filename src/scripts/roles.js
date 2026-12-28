@@ -51,13 +51,13 @@ start(async () => {
     selected=saved
     explicit=true
     clearDetail()
-    await list.refresh()
+    return list.refresh()
   })
   $('#new-role').onclick = e=>{editing=null;open('新增角色',{},e.currentTarget)}
   $('#retry-role').onclick=()=>detail(selected)
   if (initial) await detail(selected,true)
   const list=own(createListPage('#records',{table:{
-    labels,caption:'全局角色',rowKey:'id',search:{placeholder:'搜索角色名称'},pagination:pagination(),
+    labels,toolbar:true,caption:'全局角色',rowKey:'id',search:{placeholder:'搜索角色名称'},pagination:pagination(),
     async dataSource(query,ctx){
       const result=await source(query,ctx)
       if (!ctx.signal.aborted) visible=new Set(result.rows.map(row=>row.id))

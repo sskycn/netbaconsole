@@ -126,3 +126,83 @@ test('角色直达与快速切换',async({page})=>{
   await page.goto(base+'roles.html?role=99999')
   await expect(page.locator('#state')).toContainText('404')
 })
+
+test('角色加载失败时保留目录筛选和游标，单独重试后可以切换角色',async({page})=>{
+  const queries=[]
+  await page.route('**/directory?*',r=>{
+    const q=new URL(r.request().url()).searchParams
+    queries.push([q.get('role'),q.get('after')])
+    return r.fulfill({json:{rows:[{id:'7',username:'ada',roles:[q.get('role')],status:'active'}],has_more:false}})
+  })
+  await page.route('**/roles?*',r=>r.fulfill({status:503}),{times:1})
+  await page.goto(base+'users.html?limit=10&after=opaque&role=3')
+  await expect(page.locator('tbody')).toContainText('ada')
+  await expect(page.locator('tbody')).toContainText('#3')
+  await button(page,'重新加载角色').click()
+  await expect(page.locator('tbody')).toContainText('role-3')
+  await expect(page.getByLabel('全局角色').locator('option:checked')).toHaveText('role-3')
+  await page.getByLabel('全局角色').selectOption({label:'role-4'})
+  await expect(page.locator('tbody')).toContainText('role-4')
+  expect(queries).toEqual([['3','opaque'],['4',null]])
+})
+
+test('用户目录不等待角色目录完成',async({page})=>{
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  await page.route('**/roles?*',async r=>{await gate;await r.fallback()})
+  await page.route('**/directory?*',r=>r.fulfill({json:{rows:[{id:'7',username:'ada',roles:['2'],status:'active'}],has_more:false}}))
+  await page.goto(base+'users.html')
+  await expect(page.locator('tbody')).toContainText('#2')
+  release()
+  await expect(page.locator('tbody')).toContainText('role-2')
+})
+
+test('成员写入期间锁定操作，刷新失败后仅重读',async({page})=>{
+  let writes=0, reads=0, release
+  const hold=new Promise(resolve=>{release=resolve})
+  await page.route('**/identities/7',r=>r.fulfill({json:{id:'7',username:'ada',status:'active'}}))
+  await page.route('**/identities/7/profile',r=>r.fulfill({json:{display_name:null}}))
+  await page.route('**/identities/7/roles?*',r=>++reads===2?r.fulfill({status:503}):
+    r.fulfill({json:{roles:writes?[roles[0]]:[],has_more:false}}))
+  await page.route('**/identities/7/roles/1',async r=>{
+    writes++
+    await hold
+    await r.fulfill({status:204})
+  })
+  await page.goto(base+'user.html?id=7')
+  await button(page,'分配角色').click()
+  await Promise.all([page.waitForRequest('**/identities/7/roles/1'),button(page,'确认').click()])
+  await expect(button(page,'分配角色')).toBeDisabled()
+  await page.locator('#assign').dispatchEvent('submit')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  release()
+  await expect(page.locator('#reload-message')).toContainText('角色已更新')
+  await expect(button(page,'分配角色')).toBeDisabled()
+  await button(page,'重新加载用户').click()
+  await expect(page.locator('#memberships')).toContainText('role-1')
+  await expect(button(page,'分配角色')).toBeEnabled()
+  expect(writes).toBe(1)
+})
+
+test('角色和资料的并发修改阻止覆盖并保留草稿',async({page})=>{
+  const writes=[]
+  page.on('request',req=>{if (req.method()!=='GET') writes.push(req.method())})
+  await page.goto(base+'roles.html')
+  await selected(page,1)
+  await button(page,'编辑').first().click()
+  await page.locator('#editor [name=name]').fill('draft')
+  await page.route('**/roles/1',r=>r.fulfill({json:{id:'1',name:'changed'}}))
+  await button(page,'保存').click()
+  await expect(page.locator('#editor .nb-error')).toContainText('changed')
+  await expect(page.locator('#editor [name=name]')).toHaveValue('draft')
+  let name='original'
+  await page.route('**/identities/98/profile',r=>r.fulfill({json:{display_name:name}}))
+  await page.goto(base+'profile.html')
+  await expect(page.locator('#profile input')).toHaveValue(name)
+  name='elsewhere'
+  await page.locator('#profile input').fill('local')
+  await button(page,'保存资料').click()
+  await expect(page.locator('#profile .nb-error')).toContainText(name)
+  await expect(page.locator('#profile input')).toHaveValue('local')
+  expect(writes).toEqual([])
+})

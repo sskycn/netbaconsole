@@ -22,7 +22,7 @@ start(async ()=>{
   },reload)
   $('#register').onclick=e=>{ selected=null; open('注册公共客户端',{},e.currentTarget) }
   const list=own(createListPage('#records',{table:{
-    labels,caption:'OAuth 客户端',rowKey:'client_id',dataSource:catalogSource('clients'),pagination:pagination(),search:{placeholder:'搜索应用名称'},
+    labels,toolbar:true,caption:'OAuth 客户端',rowKey:'client_id',dataSource:catalogSource('clients'),pagination:pagination(),search:{placeholder:'搜索应用名称'},
     columns:[
       {field:'name',title:'应用名称',value:r=>r.metadata.name,searchable:true},
       {field:'client_id',title:'客户端 ID'},
@@ -40,11 +40,12 @@ start(async ()=>{
         const disable=node('button','停用','nb-button nb-button-ghost nb-button-sm')
         disable.onclick=async()=>{
           if (!await confirm({title:'永久停用客户端？',message:row.metadata.name+' 将无法再使用，现有会话会失效。',confirmText:'停用',cancelText:'取消',variant:'danger'})) return
+          disable.disabled=true
           try {
             await api('clients/'+row.client_id,{method:'DELETE'})
             toast.success('已停用客户端')
             await reload()
-          } catch(e){problem(e)}
+          } catch(e){disable.disabled=false;problem(e)}
         }
         bar.append(disable)
         return bar
