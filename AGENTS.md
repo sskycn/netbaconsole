@@ -1,5 +1,11 @@
 # Netba Console
 
+## Pagination
+
+Use cursor-based pagination for paginated lists and upstream API requests. Provide Previous and Next controls. Disable Previous on the first page and Next on the last page. Do not require page numbers, offsets, arbitrary page jumps, or a total count for navigation.
+
+Start without a cursor. Use the cursors returned by the service. For forward-only APIs, keep a history of page-start cursors so users can go back. Clear that history and restart from the first page when the search, filters, sort order, or page size changes.
+
 ## Upstream API requests
 
 When Netba Console needs a new or changed API from an upstream project, notify that project's work thread and ask it to implement the change. Describe the use case, expected inputs and outputs, authorization requirements, and acceptance criteria.
