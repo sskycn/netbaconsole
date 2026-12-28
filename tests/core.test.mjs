@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {target,all} from '../src/scripts/api.js'
+import {target,all,post} from '../src/scripts/api.js'
 import {options,encode,directorySource,catalogSource} from '../src/scripts/table.js'
 
 test('only restore known local pages',()=>{
@@ -24,7 +24,7 @@ test('cursor requests keep full string ids',async t=>{
   assert.equal((await all('roles')).length,2)
   assert.equal(calls[1],'api/v1/roles?limit=512&after='+id)
 })
-import {changes,groups} from '../src/scripts/grants.js'
+import {changes,groups,reconcile} from '../src/scripts/grants.js'
 test('grant delta ignores hidden records outside the authorized catalog',()=>{
   const items=[{name:'app.write',id:'1'},{name:'app.read',id:'2'}]
   assert.equal(groups(items)[0].children.length,2)
@@ -175,4 +175,27 @@ test('oversized sorted catalog falls back to re-reading by stable boundary',asyn
   assert.equal(first.rows[0].id,'17000')
   assert.equal(next.rows[0].id,'16990')
   assert.equal(calls.length,68)
+})
+
+test('catalog cache is discarded on writes and aborted reads',async t=>{
+  const calls=catalogFixture(t,'roles')
+  const source=catalogSource('roles')
+  const q={pageSize:10,search:'staff'}
+  const first=await source(q,context())
+  await post('roles',{name:'new-role'})
+  const second=await source({...q,cursor:first.nextCursor},context())
+  assert.equal(calls.length,3)
+  await assert.rejects(source({...q,cursor:second.nextCursor},{signal:AbortSignal.abort()}),{name:'AbortError'})
+  const third=await source({...q,cursor:second.nextCursor},context())
+  assert.equal(third.rows[0].id,'21')
+  assert.equal(calls.length,4)
+})
+
+test('reconciliation preserves unrelated grants and flags acknowledged removals that reappeared',()=>{
+  const actual=new Set(['1','2','external'])
+  const pending=[{id:'1',name:'one',add:false},{id:'2',name:'two',add:false},{id:'3',name:'three',add:true}]
+  const {draft,conflicts}=reconcile(actual,pending,new Set(['1']))
+  assert.deepEqual(conflicts,['one'])
+  assert.deepEqual(draft,new Set(['1','3','external']))
+  assert.deepEqual(actual,new Set(['1','2','external']))
 })
