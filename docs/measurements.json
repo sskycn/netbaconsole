@@ -1,0 +1,708 @@
+{
+  "pages": {
+    "login": {
+      "requests": [
+        {
+          "file": "login.html",
+          "transfer": 1736,
+          "ms": 29.3,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "_netba/netbaui.min.css",
+          "transfer": 39821,
+          "ms": 1.9,
+          "wait": 0.4,
+          "server": 0
+        },
+        {
+          "file": "styles/console.css",
+          "transfer": 3989,
+          "ms": 2.7,
+          "wait": 0.5,
+          "server": 0
+        },
+        {
+          "file": "scripts/login.js",
+          "transfer": 787,
+          "ms": 3,
+          "wait": 0.1,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-GSDM4WQZ.js",
+          "transfer": 5125,
+          "ms": 0.8,
+          "wait": 0.3,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-3E4FGS32.js",
+          "transfer": 15423,
+          "ms": 0.7,
+          "wait": 0.2,
+          "server": 0
+        }
+      ],
+      "ms": 47.7,
+      "nodes": 26,
+      "longTasks": [],
+      "sizes": {
+        "html": {
+          "raw": 1436,
+          "gzip": 742,
+          "br": 538,
+          "count": 1
+        },
+        "css": {
+          "raw": 43210,
+          "gzip": 9336,
+          "br": 8263,
+          "count": 2
+        },
+        "js": {
+          "raw": 20435,
+          "gzip": 8993,
+          "br": 8027,
+          "count": 3
+        }
+      },
+      "browserMs": {
+        "TaskDuration": 23.22,
+        "ScriptDuration": 1.34,
+        "LayoutDuration": 8.96,
+        "RecalcStyleDuration": 0.95
+      }
+    },
+    "home": {
+      "requests": [
+        {
+          "file": "index.html",
+          "transfer": 5097,
+          "ms": 8.1,
+          "wait": 0.1,
+          "server": 0
+        },
+        {
+          "file": "styles/console.css",
+          "transfer": 3989,
+          "ms": 0.9,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "_netba/netbaui.min.css",
+          "transfer": 39821,
+          "ms": 1.1,
+          "wait": 0.4,
+          "server": 0
+        },
+        {
+          "file": "scripts/home.js",
+          "transfer": 780,
+          "ms": 0.9,
+          "wait": 0.3,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-GSDM4WQZ.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-P2ARCBW6.js",
+          "transfer": 20902,
+          "ms": 0.4,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "api/v1/context",
+          "transfer": 488,
+          "ms": 1.2,
+          "wait": 0.8,
+          "server": 0.83
+        },
+        {
+          "file": "api/v1/directory",
+          "transfer": 383,
+          "ms": 0.4,
+          "wait": 0.1,
+          "server": 0.12
+        }
+      ],
+      "ms": 53.5,
+      "nodes": 101,
+      "longTasks": [],
+      "sizes": {
+        "html": {
+          "raw": 4797,
+          "gzip": 1859,
+          "br": 1409,
+          "count": 1
+        },
+        "css": {
+          "raw": 43210,
+          "gzip": 9336,
+          "br": 8263,
+          "count": 2
+        },
+        "js": {
+          "raw": 25907,
+          "gzip": 10712,
+          "br": 9512,
+          "count": 3
+        }
+      },
+      "browserMs": {
+        "TaskDuration": 38.37,
+        "ScriptDuration": 2.18,
+        "LayoutDuration": 3.98,
+        "RecalcStyleDuration": 2.56
+      }
+    },
+    "users": {
+      "requests": [
+        {
+          "file": "users.html",
+          "transfer": 4933,
+          "ms": 6.6,
+          "wait": 0.1,
+          "server": 0
+        },
+        {
+          "file": "styles/console.css",
+          "transfer": 3989,
+          "ms": 0.7,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "_netba/netbaui.min.css",
+          "transfer": 39821,
+          "ms": 0.9,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "scripts/users.js",
+          "transfer": 2827,
+          "ms": 0.8,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-4H5MHA6U.js",
+          "transfer": 27835,
+          "ms": 0.7,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-P2ARCBW6.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-QH2UN3BV.js",
+          "transfer": 2926,
+          "ms": 0.5,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-3E4FGS32.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-GSDM4WQZ.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "api/v1/context",
+          "transfer": 488,
+          "ms": 0.8,
+          "wait": 0.6,
+          "server": 0.42
+        },
+        {
+          "file": "api/v1/roles",
+          "transfer": 514,
+          "ms": 0.7,
+          "wait": 0.5,
+          "server": 0.44
+        },
+        {
+          "file": "api/v1/directory",
+          "transfer": 1035,
+          "ms": 0.5,
+          "wait": 0.3,
+          "server": 0.18
+        }
+      ],
+      "ms": 25.6,
+      "nodes": 261,
+      "longTasks": [],
+      "sizes": {
+        "html": {
+          "raw": 4633,
+          "gzip": 1922,
+          "br": 1457,
+          "count": 1
+        },
+        "css": {
+          "raw": 43210,
+          "gzip": 9336,
+          "br": 8263,
+          "count": 2
+        },
+        "js": {
+          "raw": 73238,
+          "gzip": 30199,
+          "br": 27100,
+          "count": 6
+        }
+      },
+      "browserMs": {
+        "TaskDuration": 23.83,
+        "ScriptDuration": 0.92,
+        "LayoutDuration": 6.23,
+        "RecalcStyleDuration": 1.18
+      }
+    },
+    "usersWarm": {
+      "requests": [
+        {
+          "file": "users.html",
+          "transfer": 4933,
+          "ms": 5.7,
+          "wait": 0.3,
+          "server": 0
+        },
+        {
+          "file": "_netba/netbaui.min.css",
+          "transfer": 39821,
+          "ms": 1,
+          "wait": 0.3,
+          "server": 0
+        },
+        {
+          "file": "styles/console.css",
+          "transfer": 3989,
+          "ms": 0.8,
+          "wait": 0.2,
+          "server": 0
+        },
+        {
+          "file": "scripts/users.js",
+          "transfer": 2827,
+          "ms": 0.7,
+          "wait": 0.1,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-4H5MHA6U.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-QH2UN3BV.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-P2ARCBW6.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-3E4FGS32.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "_netba/chunks/chunk-GSDM4WQZ.js",
+          "transfer": 0,
+          "ms": 0,
+          "wait": 0,
+          "server": 0
+        },
+        {
+          "file": "api/v1/context",
+          "transfer": 488,
+          "ms": 1,
+          "wait": 0.5,
+          "server": 0.5
+        },
+        {
+          "file": "api/v1/roles",
+          "transfer": 514,
+          "ms": 0.6,
+          "wait": 0.3,
+          "server": 0.36
+        },
+        {
+          "file": "api/v1/directory",
+          "transfer": 1035,
+          "ms": 0.6,
+          "wait": 0.3,
+          "server": 0.18
+        }
+      ],
+      "ms": 13.3,
+      "nodes": 261,
+      "longTasks": [],
+      "sizes": {
+        "html": {
+          "raw": 4633,
+          "gzip": 1922,
+          "br": 1457,
+          "count": 1
+        },
+        "css": {
+          "raw": 43210,
+          "gzip": 9336,
+          "br": 8263,
+          "count": 2
+        },
+        "js": {
+          "raw": 73238,
+          "gzip": 30199,
+          "br": 27100,
+          "count": 6
+        }
+      },
+      "browserMs": {
+        "TaskDuration": 10.91,
+        "ScriptDuration": 0.88,
+        "LayoutDuration": 2.2,
+        "RecalcStyleDuration": 0.98
+      }
+    }
+  },
+  "times": {
+    "login": [
+      169.6
+    ],
+    "userList": [
+      25.6
+    ],
+    "userListWarm": [
+      13.2
+    ],
+    "create": [
+      7.3
+    ],
+    "close": [
+      2.5,
+      2.8,
+      9.4,
+      9.4,
+      3.8,
+      2.8,
+      2.6,
+      8.2,
+      9.9,
+      10.6,
+      3.3,
+      4.8,
+      7,
+      2.2,
+      3.2,
+      4.9,
+      7.8,
+      2.4,
+      2.9,
+      2.7,
+      3.2,
+      8,
+      3.4,
+      6.3,
+      9.2,
+      2.7,
+      3.8,
+      2.4,
+      2.8,
+      7.1,
+      8.1,
+      4.5,
+      2.2,
+      9.8,
+      5.4,
+      10.2,
+      10.7,
+      10.3,
+      2.4,
+      3.8,
+      14.3,
+      10.4,
+      10.6,
+      7.6,
+      8.8,
+      9.9,
+      9.8,
+      9.9,
+      3.6,
+      9.3,
+      11.3
+    ],
+    "edit": [
+      31.7,
+      24.9,
+      34.7,
+      33,
+      28.7,
+      30.2,
+      34.7,
+      33.9,
+      32.7,
+      35.9,
+      31.4,
+      29.5,
+      33.5,
+      33.8,
+      34,
+      34.5,
+      33.9,
+      35.1,
+      34.3,
+      33.8,
+      34.1,
+      29.6,
+      32.2,
+      34.2,
+      35.9,
+      32.1,
+      32.2,
+      34.1,
+      35.1,
+      36,
+      29.1,
+      24.7,
+      32.8,
+      35.8,
+      33.2,
+      33.3,
+      31.2,
+      32.1,
+      34.2,
+      32.8,
+      33.7,
+      26.2,
+      34.1,
+      35.8,
+      35.4,
+      34.2,
+      32.6,
+      32.9,
+      34,
+      33.6,
+      33
+    ],
+    "detail": [
+      90.1
+    ],
+    "roles": [
+      14.3
+    ],
+    "tree": [
+      13.3
+    ],
+    "filter": [
+      5
+    ],
+    "search": [
+      32.7,
+      17,
+      10.6,
+      23.4,
+      10.8,
+      21.3,
+      12.2,
+      11.5,
+      11.3,
+      7.9
+    ],
+    "page": [
+      49.2,
+      47.8,
+      49.2,
+      48.3,
+      48.5,
+      47.8,
+      47.6,
+      50.4,
+      49.6,
+      49.9
+    ],
+    "roleSwitch": [
+      142.9,
+      132,
+      127.5,
+      135.9,
+      136.9,
+      135.8,
+      134.3,
+      133.9,
+      131,
+      123.3
+    ],
+    "select": [
+      17.1,
+      25.6,
+      36.5,
+      21.6,
+      19.8,
+      17.1,
+      31.8,
+      16.9,
+      28.1,
+      32.5
+    ],
+    "relogin": [
+      400.5,
+      143.9,
+      146.2,
+      130.1,
+      143.7,
+      142.4,
+      144.7,
+      144.8,
+      145.3,
+      143.2
+    ]
+  },
+  "cycles": [
+    1865.9,
+    1586,
+    1734,
+    1448.3,
+    1450.4,
+    1463.3,
+    1467.5,
+    1481.4,
+    1484.6,
+    1531.7
+  ],
+  "heap": [
+    {
+      "n": 0,
+      "usedSize": 2049268,
+      "documents": 1,
+      "nodes": 593,
+      "jsEventListeners": 92,
+      "attached": 261
+    },
+    {
+      "n": 10,
+      "usedSize": 2483660,
+      "documents": 1,
+      "nodes": 595,
+      "jsEventListeners": 90,
+      "attached": 261
+    },
+    {
+      "n": 20,
+      "usedSize": 2523088,
+      "documents": 1,
+      "nodes": 605,
+      "jsEventListeners": 90,
+      "attached": 261
+    },
+    {
+      "n": 30,
+      "usedSize": 2496528,
+      "documents": 1,
+      "nodes": 615,
+      "jsEventListeners": 90,
+      "attached": 261
+    },
+    {
+      "n": 40,
+      "usedSize": 2525464,
+      "documents": 1,
+      "nodes": 625,
+      "jsEventListeners": 90,
+      "attached": 261
+    },
+    {
+      "n": 50,
+      "usedSize": 2550624,
+      "documents": 1,
+      "nodes": 635,
+      "jsEventListeners": 90,
+      "attached": 261
+    },
+    {
+      "n": "idle",
+      "usedSize": 2550544,
+      "documents": 1,
+      "nodes": 632,
+      "jsEventListeners": 90,
+      "attached": 261
+    }
+  ],
+  "fixtures": [
+    {
+      "users": 100,
+      "loadAndLast": 93,
+      "rows": 10
+    },
+    {
+      "users": 1000,
+      "loadAndLast": 84,
+      "rows": 10
+    },
+    {
+      "users": 10000,
+      "loadAndLast": 82,
+      "rows": 10
+    },
+    {
+      "users": 100000,
+      "loadAndLast": 85,
+      "rows": 10
+    },
+    {
+      "roleCount": 10,
+      "permissionCount": 100,
+      "roleMs": 43,
+      "treeMs": 40,
+      "selectMs": 28
+    },
+    {
+      "roleCount": 100,
+      "permissionCount": 1000,
+      "roleMs": 47,
+      "treeMs": 41,
+      "selectMs": 25
+    },
+    {
+      "roleCount": 1000,
+      "permissionCount": 10000,
+      "roleMs": 41,
+      "treeMs": 92,
+      "selectMs": 28
+    }
+  ],
+  "refreshRequests": 50
+}
