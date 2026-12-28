@@ -1,8 +1,23 @@
 # Netba Console 0.1.0 验收记录
 
-环境为 Apple M4、Node 24.22.3、Chromium 141、Playwright 1.56.1、Rust release，本机 HTTPS，1440 × 900。测试隔离目录用真实 IAM 写入含管理员在内 13 名用户、5 个角色和 10 项权限。另有独立的合成规模系列。详见 [最终采样](measurements.json)、[模块模式采样](modules-baseline.json) 和 [采集脚本](../tests/benchmark.mjs)。
+## 游标分页
 
-## 资源与加载
+本次使用 NetbaUI 0.8.1 和 NetbaIAM 全局用户查询接口。用户、角色、应用列表均提供上一页、下一页和每页条数。首批禁用上一页，末批禁用下一页。工作台独立查询用户总数。详见[接口约定](api-integration.md#游标与查询)。
+
+- 用户用例创建 21 个匹配账号，验证三批往返、失败重试、手机宽度下键盘操作、刷新、详情返回、修改查询条件和每页条数。检查导航请求不带页码、偏移量或总数开关。
+- 角色和应用用例各创建 11 条记录，检查第二次请求传递游标，回退后仍可通过名称找到其他页的记录。
+- Node 单测 7 项、Rust 单测 1 项、集成测试 4 项通过。Chromium、WebKit 和 Linux Firefox 各通过 11 项端到端测试。
+- [采集脚本](../tests/benchmark.mjs)在本机 Chromium 和真实服务上执行 10 轮，下一页、上一页用时中位数分别为 48.5 ms 和 50.95 ms，包含自动化点击和等待。另用 100 至 100000 条合成记录测试进入列表、下一页和返回，每次只传输 10 行。合成数据仅用于观察前端行为。详见[本次采样](cursor-measurements.json)。
+
+[登录](screenshots/login.png) · [工作台](screenshots/home.png) · [用户首页](screenshots/users.png) · [用户末页](screenshots/users-next.png) · [编辑](screenshots/edit.png) · [详情](screenshots/detail.png) · [角色](screenshots/roles.png) · [权限](screenshots/permissions.png) · [个人](screenshots/profile.png) · [应用](screenshots/apps.png) · [移动](screenshots/mobile.png) · [菜单](screenshots/menu.png) · [深色](screenshots/dark.png)
+
+## 历史基线
+
+以下数据与测试数量对应 NetbaUI 0.8.0 的页码分页版本。原始采样保留供比较。
+
+环境为 Apple M4、Node 24.22.3、Chromium 141、Playwright 1.56.1、Rust release，本机 HTTPS，1440 × 900。测试隔离目录用真实 IAM 写入含管理员在内 13 名用户、5 个角色和 10 项权限。另有独立的合成规模系列。详见 [原版采样](measurements.json)、[模块模式采样](modules-baseline.json)。
+
+### 资源与加载
 
 静态字节按实际加载的文件逐个累计。每格为原始 / gzip / Brotli 字节。后两项为离线压缩估算，宿主没有开启传输压缩。首次列表是在登录与工作台之后的首次访问，共享分块已部分命中缓存。重复访问仍会请求身份与业务数据。
 
@@ -22,7 +37,7 @@
 
 默认模块基线采于调整宿主缓存与用户提交前核对之前。单次墙钟包含 Playwright 等待，存在并发负载和调度噪声。登录、工作台这次反而慢了，不能推断稳定加速。列表 JS gzip 从 37573 B 降至 30199 B，重复访问传输总量从 138110 B 降至 53607 B。浏览器任务来自 CDP 增量，工作台任务范围含登录动作。API 等待包含服务处理，时间粒度不同，不能相加或精确推算纯网络延迟。首屏未出现 50 ms 以上长任务不代表后续没有长任务。
 
-## 真实业务操作
+### 真实业务操作
 
 - 单次测得登录至工作台 169.6 ms，列表首行 25.6 ms，状态筛选 5.0 ms，新增弹窗 7.3 ms，详情 90.1 ms，角色页面 14.3 ms，权限树可见 13.3 ms。
 - 10 次中位数为搜索 11.85 ms、翻页 48.85 ms、角色切换 134.1 ms、勾选 23.6 ms、重新登录 144.3 ms。等待条件见脚本，翻页和搜索等到列表响应和行可见，未拆出浏览器合成时间。
@@ -38,7 +53,7 @@
 
 每次只有一个 document。修正 Playwright 保留行句柄的测试干扰后，监听器趋稳，总节点仍约每轮增加 1。[额外对照](../tests/input-control.mjs)可通过 `node tests/input-control.mjs` 复现。它只用 `<form><input value="admin"></form>`，每次用 Playwright fill 输入不同文本再原生 reset，强制 GC 后 10 / 50 / 100 / 500 / 1000 / 1200 次节点分别为 21 / 61 / 111 / 511 / 1011 / 1011。这表明原生输入操作也可复现该趋势，尚不能排除其他保留对象。当前是短时循环验证，未做连续数日运行或生产负载验证。
 
-## 合成数据边界
+### 合成数据边界
 
 只在真实流程完成后拦截目录、角色和权限读请求。远程分页每次仅返回 10 行。100 / 1000 / 10000 / 100000 用户的进入及末页可见分别为 93 / 84 / 82 / 85 ms。没有在数据库创建十万用户。
 
@@ -50,7 +65,7 @@
 
 权限超过 200 项时默认折叠分组，搜索仍遍历已加载目录。此系列测量了客户端和拦截适配器的开销，不代表 IAM 的吞吐量、全量展开或大目录启动时间。
 
-## 业务代码审查
+### 业务代码审查
 
 |页面|HTML 行|JS 行|专属 CSS 行|实例|配置|DOM|事件|直接 UI 导入|输出 HTML B|入口 JS B|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -71,8 +86,6 @@
 - 权限与详情仍有最多手写 DOM，集中在成员、授权摘要、列表链接和按钮状态。可以在第二个项目出现相同需求后评估可复用的只读关系展示。首次 URL 恢复和树选择已能由组件完成，无需手动同步中间查询。
 - 编译器把 6 行用户列表页面展开为 4633 B HTML。复用主要来自布局、片段、关联标签和模块分块。没有工时 A/B 实验，无法给出工时节省百分比。
 
-## 验证覆盖
+### 验证覆盖
 
 Node 单测 4、Rust 单测 2、集成 4。Chromium、WebKit 和 Firefox 各 9 项。六个视口为 1920×1080、1440×900、1366×768、1024×768、768×1024、390×844。覆盖菜单和焦点、主题、弹窗、未保存确认、并发查询、失效、403、404、503、编辑冲突和保存失败。Firefox 在 Linux 运行，通过仅回环的 SSH 转发连接独立 macOS 测试服务。真实服务覆盖登录、退出、角色成员、授权回读、密码、资料及公共客户端。请求失败和过期场景包含人工注入。
-
-[登录](screenshots/login.png) · [工作台](screenshots/home.png) · [用户](screenshots/users.png) · [编辑](screenshots/edit.png) · [详情](screenshots/detail.png) · [角色](screenshots/roles.png) · [权限](screenshots/permissions.png) · [个人](screenshots/profile.png) · [应用](screenshots/apps.png) · [移动](screenshots/mobile.png) · [菜单](screenshots/menu.png) · [深色](screenshots/dark.png)

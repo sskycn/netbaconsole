@@ -9,8 +9,8 @@ name = "netba-console"
 path = "host/main.rs"
 
 [dependencies]
-netbaiam = { git = "https://github.com/sskycn/netbaiam.git", rev = "edd63568ef566a634c592c8bdf4f4a8bf234885f", features = ["netbadb", "server"] }
-axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json", "query"] }
+netbaiam = { git = "https://github.com/sskycn/netbaiam.git", rev = "788c29744d2c4ee0fe802b94fad035086fb5d64b", features = ["netbadb", "server"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json"] }
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal", "fs"] }
 reqwest = { version = "0.12.28", default-features = false, features = ["json"] }
 serde = { version = "1", features = ["derive"] }

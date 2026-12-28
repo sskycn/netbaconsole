@@ -1,8 +1,8 @@
-use super::{App, directory::Query, store::RIGHTS};
+use super::{App, store::RIGHTS};
 use axum::{
     Json,
     body::Bytes,
-    extract::{Path, Query as Params, State},
+    extract::{Path, State},
     http::{HeaderMap, Method, StatusCode as Status, Uri, header},
     response::{IntoResponse, Response},
 };
@@ -46,23 +46,17 @@ async fn blocking(
         .map_err(status)
 }
 
-pub async fn users(
-    State(app): State<Arc<App>>,
-    headers: HeaderMap,
-    Params(query): Params<Query>,
-) -> Reply {
-    let token = session(&headers)?;
-    let result = blocking(move || {
-        let az = app.iam.authorization();
-        let user = az.check_primary_access(&token, RIGHTS[0])?;
-        let policy = az.has_permission(user.user().id, RIGHTS[3])?;
-        app.directory
-            .read()
-            .map_err(|_| Error::Unavailable)?
-            .page(query, policy)
-    })
-    .await?;
-    Ok(Json(result).into_response())
+// Retain the Console directory route while IAM owns the query and authorization.
+pub async fn users(app: State<Arc<App>>, uri: Uri, headers: HeaderMap) -> Reply {
+    proxy(
+        app,
+        Path("identities".into()),
+        uri,
+        Method::GET,
+        headers,
+        Bytes::new(),
+    )
+    .await
 }
 
 #[derive(serde::Deserialize)]
@@ -84,7 +78,6 @@ pub async fn create(
             .authorization()
             .check_primary_access(&token, RIGHTS[1])?;
         let user = app.iam.create_user(&input.username, &password)?;
-        app.sync(user.id)?;
         Ok(json!({"id":user.id.to_string(),"username":user.username,"status":"active"}))
     })
     .await?;
@@ -123,6 +116,7 @@ fn allowed(method: &str, path: &str) -> bool {
             "POST",
             ["authentication", "login"] | ["sessions", "logout"] | ["credentials", "password"],
         ) => true,
+        ("GET", ["identities"]) => true,
         ("GET" | "POST", ["roles" | "permissions" | "clients"]) => true,
         ("GET" | "PATCH", ["identities" | "roles", n]) => id(n),
         ("GET" | "PUT" | "DELETE", ["clients", n] | ["identities", n, "profile"]) => id(n),
@@ -201,21 +195,6 @@ pub async fn proxy(
         )
             .into_response());
     }
-    if method != Method::GET
-        && let Some(rest) = path.strip_prefix("identities/")
-    {
-        let id = rest
-            .split('/')
-            .next()
-            .ok_or(Status::BAD_REQUEST)?
-            .parse()
-            .map_err(status)?;
-        blocking(move || {
-            app.sync(id)?;
-            Ok(Value::Null)
-        })
-        .await?;
-    }
     Ok((code, [(header::CONTENT_TYPE, "application/json")], bytes).into_response())
 }
 
@@ -224,6 +203,8 @@ mod tests {
     use super::*;
     #[test]
     fn only_supported_operations() {
+        assert!(allowed("GET", "identities"));
+        assert!(!allowed("POST", "identities"));
         assert!(allowed("PATCH", "identities/42"));
         assert!(allowed("PUT", "roles/3/permissions/1"));
         assert!(!allowed("POST", "identities/register"));

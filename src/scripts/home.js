@@ -6,7 +6,7 @@ start((user, can) => {
   if (!can('read')) return
   async function count() {
     $('#retry').hidden = true
-    try { $('#total').textContent = (await api('directory?page=1&size=1',{signal:life.signal})).total }
+    try { $('#total').textContent = (await api('directory?limit=1&include_total=true',{signal:life.signal})).total }
     catch { $('#total').textContent = '—'; $('#retry').hidden = false }
   }
   $('#retry').onclick = count

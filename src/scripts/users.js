@@ -2,18 +2,22 @@ import { createListPage } from '@netba/ui/list-page'
 import { confirm } from '@netba/ui/components/confirm'
 import { toast } from '@netba/ui/components/toast'
 import { $, start, params, own, node, problem, life } from './app.js'
-import { api, all, post } from './api.js'
+import { all, post } from './api.js'
 import { userEditor } from './editor.js'
-import { labels, options, encode } from './table.js'
+import { labels, options, directorySource } from './table.js'
 
 start(async (me, can) => {
   const roles = can('policy') ? new Map((await all('roles',life.signal)).map(r=>[r.id,r.name])) : null
+  const initial = options(params,roles)
+  let current
+  const source = directorySource(search=>{ current=search })
+  $('#records').addEventListener('nb:load',()=>history.replaceState(null,'','?'+current),{signal:life.signal})
   const edit = userEditor(()=>list.refresh())
   $('#add').onclick = e => edit(null,e.currentTarget)
   const columns = [
     {field:'username',title:'用户名',sortable:true,searchable:true,render(name,row) {
       const link = node('a',name,'nb-link person')
-      link.href = 'user.html?' + new URLSearchParams({...Object.fromEntries(new URLSearchParams(location.search)),id:row.id})
+      link.href = 'user.html?' + new URLSearchParams({...Object.fromEntries(current),id:row.id})
       link.prepend(node('span',name[0].toUpperCase(),'avatar'))
       return link
     }},
@@ -23,7 +27,7 @@ start(async (me, can) => {
   ]
   if (roles) columns.push({field:'role',title:'全局角色',
     filter:{type:'select',options:Array.from(roles,([value,label])=>({value,label}))},
-    format:(_,row)=>row.roles.map(id=>roles.get(id) || '#'+id).join('、') || '—'})
+    format:(_,row)=>row.roles?.map(id=>roles.get(id) || '#'+id).join('、') || '—'})
   columns.push({field:'actions',title:'操作',align:'end',render(_,row) {
     const bar = node('div','','row-actions')
     if (can('manage')) {
@@ -50,12 +54,8 @@ start(async (me, can) => {
     return bar
   }})
   const list = own(createListPage('#records',{table:{
-    ...options(params,roles),columns,rowKey:'id',labels,caption:'用户目录',toolbar:true,
+    ...initial,columns,rowKey:'id',labels,caption:'用户目录',toolbar:true,
     search:{placeholder:'搜索用户名或用户 ID'},
-    dataSource(query,{signal}) {
-      const search = encode(query)
-      history.replaceState(null,'','?'+search)
-      return api('directory?'+search,{signal})
-    }
+    dataSource:source
   }}))
 })

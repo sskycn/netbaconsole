@@ -2,7 +2,7 @@
 
 ## 版本与构建
 
-Node 24.22.3、pnpm 12.4.1、Playwright 1.56.1、Rust 1.99.0。编译器依赖 parse5 8.0.0、esbuild 0.25.12 和 lightningcss 1.30.2。私有包由 NetbaUI 0.8.0 的 `pnpm build` 和 `pnpm pack` 生成。源码、编译器和 dist 对应 `d4a397c23d27e6d24f72645ae0268b06c0c4b78a`，另带更新的双语 README。没有发布到 registry。
+Node 24.22.3、pnpm 12.4.1、Playwright 1.56.1、Rust 1.99.0。编译器依赖 parse5 8.0.0、esbuild 0.25.12 和 lightningcss 1.30.2。私有包由 NetbaUI 0.8.1 的 `pnpm build` 和 `pnpm pack` 生成。源码、编译器和 dist 对应 `2e676a4f124b25e5dde976afd65f4ec37c1364ed`。没有发布到 registry。
 
 ```sh
 shasum -a 256 vendor/*.tgz
@@ -12,7 +12,7 @@ pnpm build
 node scripts/audit.mjs
 ```
 
-归档 SHA-256 为 `83c22761c0620c605470e41ae654a358561c7ce97f2a19fd460bf2d623d13450`。锁文件另含 SHA-512。更新归档时换用带新摘要的文件名，更新 file 依赖并重建锁，防止本地安装复用同名旧内容。用空目录重建，比对所有输出文件。`netbaui.config.json` 选择严格检查、紧凑输出、完整样式和共享 ESM。开发时 `pnpm dev` 启动 watch，需另开宿主。
+归档 SHA-256 为 `8fc627b10518062ace04b9c0d6be3111a62c075b9ff9a09992596e8cfbad7c09`。锁文件另含 SHA-512。更新归档时换用带新摘要的文件名，更新 file 依赖并重建锁，防止本地安装复用同名旧内容。用空目录重建，比对所有输出文件。`netbaui.config.json` 选择严格检查、紧凑输出、完整样式和共享 ESM。开发时 `pnpm dev` 启动 watch，需另开宿主。
 
 ## 普通静态服务器
 

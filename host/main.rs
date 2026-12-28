@@ -1,6 +1,5 @@
 #![forbid(unsafe_code)]
 mod api;
-mod directory;
 mod store;
 use axum::{
     Router,
@@ -10,16 +9,15 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{any, get},
 };
-use directory::Directory;
 use hyper_util::{rt::TokioIo, service::TowerToHyperService};
 use netbaiam::{
-    AuthService, Error,
+    AuthService,
     server::{self, RouteModules, ServerConfig, ServerOptions},
 };
 use std::{
     env, fs,
     path::{Path, PathBuf},
-    sync::{Arc, RwLock},
+    sync::Arc,
     time::{Duration, Instant},
 };
 use store::ResultBox;
@@ -38,18 +36,9 @@ use tokio_rustls::{
 
 struct App {
     iam: Arc<AuthService>,
-    directory: RwLock<Directory>,
     host: String,
     upstream: reqwest::Url,
     http: reqwest::Client,
-}
-impl App {
-    fn sync(&self, id: netbaiam::identity::UserId) -> Result<(), Error> {
-        self.directory
-            .write()
-            .map_err(|_| Error::Unavailable)?
-            .sync(&self.iam, id)
-    }
 }
 
 const POLICY: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -175,7 +164,6 @@ async fn main() -> ResultBox<()> {
             .union(RouteModules::IDENTITY_MANAGEMENT)
             .union(RouteModules::AUTHORIZATION_MANAGEMENT);
         let app = Arc::new(App {
-            directory: RwLock::new(Directory::load(&iam)?),
             iam: iam.clone(),
             host,
             http: reqwest::Client::builder()

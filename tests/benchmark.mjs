@@ -17,7 +17,7 @@ await page.addInitScript(()=>{
   window.long=[]
   new PerformanceObserver(list=>window.long.push(...list.getEntries().map(t=>t.duration))).observe({type:'longtask'})
 })
-const save=()=>writeFileSync('docs/measurements.json',JSON.stringify(out,null,2)+'\n')
+const save=()=>writeFileSync('docs/cursor-measurements.json',JSON.stringify(out,null,2)+'\n')
 const click=selector=>page.locator(selector).first().click()
 const wait=selector=>page.locator(selector).first().waitFor()
 const shot=async name=>{
@@ -101,6 +101,11 @@ try{
   await shot('users')
   await timing('userListWarm',()=>visit('users',rows))
   await profile('usersWarm')
+  await refresh(()=>click('[data-page=next]'))
+  await expect(page.locator('[data-page=next]')).toBeDisabled()
+  await shot('users-next')
+  await refresh(()=>click('[data-page=previous]'))
+  await expect(page.locator('[data-page=previous]')).toBeDisabled()
   await timing('create',()=>click('#add'))
   await timing('close',close)
   await timing('edit',()=>click(edit))
@@ -127,7 +132,7 @@ try{
   await shot('permissions')
   await visit('profile','#profile')
   await shot('profile')
-  await visit('apps','tbody')
+  await visit('apps','[data-page=next]')
   await shot('apps')
   await visit('users',rows)
   await timing('filter',()=>refresh(()=>page.locator('.nb-data-toolbar select').first().selectOption('0')))
@@ -158,6 +163,8 @@ try{
     await timing('search',()=>refresh(async()=>{await search.fill('mei');await search.press('Enter')}))
     await refresh(async()=>{await search.fill('');await search.press('Enter')})
     await timing('page',()=>refresh(()=>click('[data-page=next]')))
+    await timing('previous',()=>refresh(()=>click('[data-page=previous]')))
+    await refresh(()=>click('[data-page=next]'))
     await click(rows)
     await wait('#name')
     await click('#back')
@@ -193,8 +200,10 @@ try{
     const path=url.pathname.split('/').pop()
     const p=url.searchParams
     if (path==='directory'){
-      const from=(Number(p.get('page'))-1)*10
-      return route.fulfill({json:{total:users,rows:Array.from({length:10},(_,i)=>({id:String(from+i+1),username:'fixture-'+(from+i),roles:[],status:'active'}))}})
+      const from=Number(p.get('after')||0)
+      const end=Math.min(users,from+Number(p.get('limit')))
+      const rows=Array.from({length:end-from},(_,i)=>({id:String(from+i+1),username:'fixture-'+(from+i),roles:[],status:'active'}))
+      return route.fulfill({json:{rows,next:end<users?String(end):null,has_more:end<users}})
     }
     if (url.pathname.includes('/roles/') && /^\d+$/.test(path)) {
       return route.fulfill({json:records(roleCount,'r')[Number(path)-1]})
@@ -202,17 +211,19 @@ try{
     if (['roles','permissions'].includes(path)){
       const start=Number(p.get('after')||0)
       const list=path==='roles'?records(roleCount,'r'):url.pathname.includes('/roles/')?[]:records(permissionCount,'p')
-      const end=start+512
-      return route.fulfill({json:{[path]:list.slice(start,end),next:String(end),has_more:end<list.length}})
+      const end=start+Number(p.get('limit'))
+      return route.fulfill({json:{[path]:list.slice(start,end),next:end<list.length?String(end):null,has_more:end<list.length}})
     }
     return route.continue()
   })
   for(users of [100,1000,10000,100000]){
     const start=performance.now()
     await visit('users',rows)
-    await refresh(()=>click('[data-page=last]'))
-    await expect(page.locator('tbody')).toContainText('fixture-'+(users-1))
-    out.fixtures.push({users,loadAndLast:Math.round(performance.now()-start),rows:await page.locator('tbody tr').count()})
+    await refresh(()=>click('[data-page=next]'))
+    await expect(page.locator('tbody')).toContainText('fixture-19')
+    await refresh(()=>click('[data-page=previous]'))
+    await expect(page.locator('tbody')).toContainText('fixture-0')
+    out.fixtures.push({users,loadAndRoundTrip:Math.round(performance.now()-start),rows:await page.locator('tbody tr').count()})
   }
   save()
   for (roleCount of [10,100,1000]){

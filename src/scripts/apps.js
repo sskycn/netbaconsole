@@ -1,17 +1,14 @@
 import {createListPage} from '@netba/ui/list-page'
 import {confirm} from '@netba/ui/components/confirm'
 import {toast} from '@netba/ui/components/toast'
-import {start, $, own, node, problem, life} from './app.js'
-import {api, all, post, Failure} from './api.js'
+import {start, $, own, node, problem} from './app.js'
+import {api, post, Failure} from './api.js'
 import {editor} from './editor.js'
-import {labels} from './table.js'
+import {labels,pagination,catalogSource} from './table.js'
 
 start(async ()=>{
   let selected
-  const rows=()=>all('clients',life.signal)
-  async function reload(){
-    try { list.table.setData(await rows()) } catch(e) { problem(e) }
-  }
+  const reload=()=>list.refresh()
   const open=editor(async ({name,uri},{signal})=>{
     if (!selected) return post('clients',{client_name:name,redirect_uris:[uri],scope:'openid profile',
       grant_types:['authorization_code'],token_endpoint_auth_method:'none'},signal)
@@ -25,7 +22,7 @@ start(async ()=>{
   },reload)
   $('#register').onclick=e=>{ selected=null; open('注册公共客户端',{},e.currentTarget) }
   const list=own(createListPage('#records',{table:{
-    labels,caption:'OAuth 客户端',rowKey:'client_id',data:await rows(),search:{placeholder:'搜索应用名称'},
+    labels,caption:'OAuth 客户端',rowKey:'client_id',dataSource:catalogSource('clients'),pagination:pagination(),search:{placeholder:'搜索应用名称'},
     columns:[
       {field:'name',title:'应用名称',value:r=>r.metadata.name,searchable:true},
       {field:'client_id',title:'客户端 ID'},

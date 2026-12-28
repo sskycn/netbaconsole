@@ -35,7 +35,6 @@ checksum = "31b698c5f9a010f6573133b09e0de5408834d0c82f8d7475a89fc1867a71cd90"
 dependencies = [
  "axum-core",
  "bytes",
- "form_urlencoded",
  "futures-util",
  "http",
  "http-body",
@@ -51,7 +50,6 @@ dependencies = [
  "serde_core",
  "serde_json",
  "serde_path_to_error",
- "serde_urlencoded",
  "sync_wrapper",
  "tokio",
  "tower",
@@ -1067,7 +1065,7 @@ dependencies = [
 [[package]]
 name = "netbaiam"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-core",
  "netbaiam-memory",
@@ -1078,7 +1076,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-audit"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-store",
  "netbaiam-types",
@@ -1087,7 +1085,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-authentication"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-audit",
  "netbaiam-credential",
@@ -1102,7 +1100,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-core"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "base64 0.22.1",
  "futures-channel",
@@ -1126,7 +1124,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-credential"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "argon2",
  "getrandom 0.3.4",
@@ -1137,7 +1135,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-identity"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-store",
  "netbaiam-types",
@@ -1146,7 +1144,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-memory"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-core",
  "netbaiam-oauth",
@@ -1155,7 +1153,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-netbadb"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",
@@ -1173,7 +1171,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-oauth"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",
@@ -1197,7 +1195,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-observability"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "getrandom 0.3.4",
 ]
@@ -1205,7 +1203,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-rbac"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-audit",
  "netbaiam-runtime",
@@ -1217,7 +1215,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-runtime"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-store",
  "netbaiam-types",
@@ -1226,7 +1224,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-server"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1249,7 +1247,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-session"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",
@@ -1265,7 +1263,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-store"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "netbaiam-types",
 ]
@@ -1273,7 +1271,7 @@ dependencies = [
 [[package]]
 name = "netbaiam-types"
 version = "0.4.1"
-source = "git+https://github.com/sskycn/netbaiam.git?rev=edd63568ef566a634c592c8bdf4f4a8bf234885f#edd63568ef566a634c592c8bdf4f4a8bf234885f"
+source = "git+https://github.com/sskycn/netbaiam.git?rev=788c29744d2c4ee0fe802b94fad035086fb5d64b#788c29744d2c4ee0fe802b94fad035086fb5d64b"
 dependencies = [
  "serde",
 ]
