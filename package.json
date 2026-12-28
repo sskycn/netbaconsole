@@ -14,7 +14,7 @@
     "benchmark":"node tests/benchmark.mjs"
   },
   "devDependencies":{
-    "@netba/ui":"file:vendor/netba-ui-0.8.0-console.tgz",
+    "@netba/ui":"file:vendor/netba-ui-0.8.0-83c22761.tgz",
     "@playwright/test":"1.56.1",
     "esbuild":"0.25.12",
     "lightningcss":"1.30.2",

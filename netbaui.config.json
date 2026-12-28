@@ -1,1 +1,1 @@
-{"src":"src","outDir":"dist","optimize":true,"cssMode":"full","strict":true}
+{"src":"src","outDir":"dist","optimize":true,"jsMode":"shared","cssMode":"full","strict":true}

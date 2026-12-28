@@ -52,6 +52,8 @@ impl App {
     }
 }
 
+const POLICY: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
 async fn guard(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
     let start = Instant::now();
     let headers = request.headers();
@@ -68,7 +70,7 @@ async fn guard(State(app): State<Arc<App>>, request: Request, next: Next) -> Res
     headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
     headers.insert("x-content-type-options", "nosniff".parse().unwrap());
     headers.insert("referrer-policy", "same-origin".parse().unwrap());
-    headers.insert("content-security-policy","default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'".parse().unwrap());
+    headers.insert("content-security-policy", POLICY.parse().unwrap());
     if let Ok(timing) = format!("app;dur={:.2}", start.elapsed().as_secs_f64() * 1000.).parse() {
         headers.insert("server-timing", timing);
     }
@@ -99,10 +101,18 @@ async fn assets(method: Method, uri: Uri) -> Result<Response, Status> {
     let bytes = tokio::fs::read(Path::new("dist").join(name))
         .await
         .map_err(|_| Status::NOT_FOUND)?;
+    let cache = if name.starts_with("_netba/chunks/chunk-") && name.ends_with(".js") {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    };
     Ok((
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "no-cache"),
+            (header::CACHE_CONTROL, cache),
+            ("x-content-type-options".parse().unwrap(), "nosniff"),
+            ("referrer-policy".parse().unwrap(), "same-origin"),
+            ("content-security-policy".parse().unwrap(), POLICY),
         ],
         bytes,
     )
