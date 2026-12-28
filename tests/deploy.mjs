@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync,cpSync,readFileSync,readdirSync,rmSync,appendFileSync } from 'node:fs'
+import { mkdtempSync,cpSync,readFileSync,readdirSync,rmSync,appendFileSync,existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join,resolve } from 'node:path'
-import { spawn,execFileSync } from 'node:child_process'
+import { spawn,execFileSync,spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { chromium } from '@playwright/test'
 import { service } from './host.mjs'
@@ -82,4 +82,32 @@ test('Rust subpath, TLS, static 404 and current identity',async t=>{
   await page.reload()
   await page.waitForSelector('tbody a')
   assert.equal((await page.goto(server.url+'missing.html')).status(),404)
+})
+
+test('failed initialization is retryable and existing homes are never replaced',t=>{
+  const root=mkdtempSync(join(tmpdir(),'console-init-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const home=join(root,'test home')
+  const env={...process.env,CONSOLE_HOME:home}
+  const init=password=>spawnSync('scripts/init.sh',[],{env,input:password+'\n',encoding:'utf8'})
+  assert.notEqual(init('short').status,0)
+  assert.deepEqual(readdirSync(root),[])
+  const result=init('test-initialization-password')
+  assert.equal(result.status,0,result.stderr)
+  const marker=readFileSync(join(home,'high-water'),'utf8')
+  assert.ok(existsSync(join(home,'iam')))
+  assert.notEqual(init('different-local-password').status,0)
+  assert.equal(readFileSync(join(home,'high-water'),'utf8'),marker)
+  assert.deepEqual(readdirSync(root),['test home'])
+})
+
+test('a running catalog refuses a second owner on another port',async t=>{
+  const server=await service(18646)
+  t.after(()=>server.close())
+  const other=spawnSync(process.env.CONSOLE_BIN || 'target/debug/netba-console',[],{
+    env:{...process.env,CONSOLE_HOME:server.home,PORT:'18647'},timeout:5000,encoding:'utf8'
+  })
+  assert.ifError(other.error)
+  assert.notEqual(other.status,0)
+  assert.match(other.stderr,/WouldBlock|locked|temporarily unavailable/i)
 })

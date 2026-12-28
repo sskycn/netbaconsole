@@ -1,3 +1,6 @@
+import {request} from 'node:https'
+import {once} from 'node:events'
+import {setTimeout as delay} from 'node:timers/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { service } from './host.mjs'
@@ -75,4 +78,44 @@ test('IAM HTTP login, account write, filtered list, authorization, persistence a
   assert.equal(Object.hasOwn(publicPage.rows[0],'roles'),false)
   await call('GET',filtered,undefined,403)
   await http.dispose()
+})
+
+test('drain an accepted write before closing IAM and verify the new ID after restart',async t=>{
+  const server=await service(18444)
+  t.after(()=>server.close())
+  const http=await server.http()
+  t.after(()=>http.dispose())
+  const login=async()=>{
+    const response=await http.post('authentication/login',{data:{username:'admin',password:server.password}})
+    assert.equal(response.status(),200)
+  }
+  await login()
+  const {cookies}=await http.storageState()
+  const data=JSON.stringify({username:'drain.test',password:server.password})
+  const req=request(server.url+'api/v1/directory',{method:'POST',rejectUnauthorized:false,headers:{
+    Origin:server.origin,'X-Netba-Console':'1', 'Content-Type':'application/json',
+    'Content-Length':Buffer.byteLength(data),Expect:'100-continue',
+    Cookie:cookies.map(c=>c.name+'='+c.value).join('; ')
+  }})
+  t.after(()=>req.destroy())
+  const accepted=once(req,'continue',{signal:AbortSignal.timeout(5000)})
+  const response=once(req,'response',{signal:AbortSignal.timeout(15000)})
+  req.flushHeaders()
+  await accepted
+  const stopping=server.stop()
+  // Delay the body until the server has received SIGINT.
+  await delay(100)
+  req.end(data)
+  const [[res]]=await Promise.all([response,stopping])
+  assert.equal(res.statusCode,201)
+  let body=''
+  for await (const chunk of res) body+=chunk
+  const saved=JSON.parse(body)
+  await server.start()
+  await login()
+  const record=await http.get('identities/'+saved.id)
+  assert.equal((await record.json()).username,'drain.test')
+  const next=await http.post('directory',{data:{username:'after.restart',password:server.password}})
+  assert.equal(next.status(),201)
+  assert.ok(BigInt((await next.json()).id)>BigInt(saved.id))
 })

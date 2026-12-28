@@ -23,7 +23,7 @@ use std::{
 use store::ResultBox;
 use tokio::{
     net::TcpListener,
-    sync::{Semaphore, oneshot},
+    sync::{Semaphore, oneshot, watch},
     time::timeout,
 };
 use tokio_rustls::{
@@ -108,29 +108,83 @@ async fn assets(method: Method, uri: Uri) -> Result<Response, Status> {
         .into_response())
 }
 
+// Close idle keep-alive connections immediately, but let an active handler
+// finish while its IAM backend is still running.
 async fn serve(listener: TcpListener, tls: TlsAcceptor, router: Router) -> ResultBox<()> {
     let limit = Arc::new(Semaphore::new(96));
     let mut tasks = tokio::task::JoinSet::new();
-    loop {
-        tokio::select! {
-            _=tokio::signal::ctrl_c()=>break,
-            Some(_)=tasks.join_next()=>{},
-            incoming=listener.accept()=>{
-                let (socket,_)=incoming?;
-                let Ok(permit)=limit.clone().try_acquire_owned() else {continue};
-                let acceptor=tls.clone();
-                let service=TowerToHyperService::new(router.clone());
-                tasks.spawn(async move {
-                    let _permit=permit;
-                    if let Ok(Ok(stream))=timeout(Duration::from_secs(5),acceptor.accept(socket)).await {
-                        let _=timeout(Duration::from_secs(60),hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(stream),service)).await;
-                    }
-                });
+    let (drain, _) = watch::channel(());
+    let shutdown = tokio::signal::ctrl_c();
+    tokio::pin!(shutdown);
+    let result = loop {
+        let socket = tokio::select! {
+            signal = &mut shutdown => break signal,
+            Some(_) = tasks.join_next() => continue,
+            incoming = listener.accept() => match incoming {
+                Ok((socket,_)) => socket,
+                Err(error) => break Err(error),
+            },
+        };
+        let Ok(permit) = limit.clone().try_acquire_owned() else {
+            continue;
+        };
+        let acceptor = tls.clone();
+        let service = TowerToHyperService::new(router.clone());
+        let mut draining = drain.subscribe();
+        tasks.spawn(async move {
+            let _permit = permit;
+            let stream = tokio::select! {
+                _ = draining.changed() => return,
+                handshake = timeout(Duration::from_secs(5),acceptor.accept(socket)) => {
+                    let Ok(Ok(stream)) = handshake else {return};
+                    stream
+                }
+            };
+            let connection = hyper::server::conn::http1::Builder::new()
+                .serve_connection(TokioIo::new(stream), service);
+            tokio::pin!(connection);
+            tokio::select! {
+                _ = draining.changed() => {
+                    connection.as_mut().graceful_shutdown();
+                    let _ = connection.await;
+                },
+                _ = timeout(Duration::from_secs(60),&mut connection) => {},
             }
+        });
+    };
+    drop(listener);
+    drop(drain);
+    let wait = async { while tasks.join_next().await.is_some() {} };
+    if timeout(Duration::from_secs(20), wait).await.is_err() {
+        tasks.shutdown().await;
+        return Err("console request drain timed out".into());
+    }
+    Ok(result?)
+}
+
+async fn supervise(
+    frontend: impl Future<Output = ResultBox<()>>,
+    mut backend: tokio::task::JoinHandle<Result<(), server::ServerError>>,
+    stop: oneshot::Sender<()>,
+) -> ResultBox<()> {
+    tokio::select! {
+        result = &mut backend => {
+            result??;
+            Err("IAM stopped before the console".into())
+        },
+        result = frontend => {
+            let _ = stop.send(());
+            match timeout(Duration::from_secs(20), &mut backend).await {
+                Ok(stopped) => stopped??,
+                Err(_) => {
+                    backend.abort();
+                    let _ = backend.await;
+                    return Err("IAM shutdown timed out".into());
+                }
+            }
+            result
         }
     }
-    tasks.shutdown().await;
-    Ok(())
 }
 
 #[tokio::main]
@@ -143,7 +197,10 @@ async fn main() -> ResultBox<()> {
     let host = format!("127.0.0.1:{port}");
     let issuer = format!("https://{host}");
     let (iam, store) = store::open(&home, &issuer, init)?;
-    if !init {
+    let result = async {
+        if init {
+            return Ok(());
+        }
         let cert = CertificateDer::from(fs::read(home.join("cert.der"))?);
         let key = PrivatePkcs8KeyDer::from(fs::read(home.join("key.der"))?);
         let tls = TLS::builder()
@@ -204,11 +261,43 @@ async fn main() -> ResultBox<()> {
             },
         ));
         println!("Console {issuer}{base}");
-        serve(listener, TlsAcceptor::from(Arc::new(tls)), router).await?;
-        let _ = stop.send(());
-        backend.await??;
+        let frontend = serve(listener, TlsAcceptor::from(Arc::new(tls)), router);
+        supervise(frontend, backend, stop).await
     }
-    iam.close()?;
-    store.close()?;
+    .await;
+    let closed = iam.close();
+    let stored = store.close();
+    result?;
+    closed?;
+    stored?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn early_iam_exit_terminates_frontend() {
+        let (stop, _rx) = oneshot::channel();
+        let backend = tokio::spawn(async { Ok(()) });
+        let result = timeout(
+            Duration::from_secs(1),
+            supervise(std::future::pending(), backend, stop),
+        )
+        .await
+        .unwrap();
+        assert!(result.unwrap_err().to_string().contains("IAM stopped"));
+    }
+
+    #[tokio::test]
+    async fn frontend_failure_still_shuts_down_iam() {
+        let (stop, rx) = oneshot::channel();
+        let backend = tokio::spawn(async move {
+            rx.await.unwrap();
+            Ok(())
+        });
+        let result = supervise(async { Err("listener failed".into()) }, backend, stop).await;
+        assert_eq!(result.unwrap_err().to_string(), "listener failed");
+    }
 }

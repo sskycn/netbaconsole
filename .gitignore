@@ -6,3 +6,5 @@
 /.local/
 /.netbaui*
 /.dist.netbaui-state.json
+/.local.init.*/
+/.local.init-lock/

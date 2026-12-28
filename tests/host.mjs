@@ -19,7 +19,8 @@ export async function service(port=18443,base='/') {
     if (processHandle?.exitCode===null && !processHandle.signalCode) {
       const done = once(processHandle,'exit')
       processHandle.kill('SIGINT')
-      await done
+      const [code,signal]=await done
+      if (code!==0) throw Error('宿主未正常停止 '+(signal || code))
     }
   }
   async function start() {
@@ -37,6 +38,6 @@ export async function service(port=18443,base='/') {
   try {
     execFileSync('scripts/init.sh',[],{env,input:password+'\n',stdio:'pipe'})
     await start()
-    return {http,url,origin,password,close,restart:async()=>{await stop(); await start()}}
+    return {http,url,origin,password,close,stop,start,home:env.CONSOLE_HOME,restart:async()=>{await stop(); await start()}}
   } catch(e) { await close(); throw e }
 }
