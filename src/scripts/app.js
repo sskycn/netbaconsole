@@ -50,6 +50,7 @@ addEventListener('pagehide', () => {
 addEventListener('pageshow',event => { if (event.persisted) location.reload() })
 export async function start(init) {
   const state = $('#state')
+  for (const el of document.querySelectorAll('[data-right]')) el.hidden = true
   try {
     const user = await api('context',{signal:life.signal})
     const can = key => key==='any' || user.rights.includes(rights[key])

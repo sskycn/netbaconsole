@@ -9,7 +9,11 @@
       <div><dt>显示名称</dt><dd id="display"></dd></div>
     </dl>
   </section>
-  <section class="nb-card nb-card-body nb-stack" data-right="policy"><h2 class="nb-heading">全局角色</h2><div id="memberships" class="nb-flex"></div></section>
+  <section class="nb-card nb-card-body nb-stack" data-right="policy"><h2 class="nb-heading">全局角色</h2><div id="memberships" class="nb-flex"></div>
+    <form id="assign" class="nb-flex" method="post">
+      <select id="role" class="nb-select" aria-label="选择角色" required></select>
+      <nb-button type="submit" variant="outline">分配角色</nb-button>
+    </form></section>
   <nb-include src="../components/user-editor.html"></nb-include>
   <script type="module" src="../scripts/user.js"></script>
 </nb-layout>

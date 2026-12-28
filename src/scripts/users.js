@@ -9,7 +9,7 @@ import { labels, options, encode } from './table.js'
 start(async (me, can) => {
   const roles = can('policy') ? new Map((await all('roles',life.signal)).map(r=>[r.id,r.name])) : null
   const edit = userEditor(()=>list.refresh())
-  $('#add').onclick = () => edit()
+  $('#add').onclick = e => edit(null,e.currentTarget)
   const columns = [
     {field:'username',title:'用户名',sortable:true,searchable:true,render(name,row) {
       const link = node('a',name,'nb-link person')
@@ -28,7 +28,7 @@ start(async (me, can) => {
     const bar = node('div','','row-actions')
     if (can('manage')) {
       const button = node('button','编辑','nb-button nb-button-ghost nb-button-sm')
-      button.onclick = () => edit(row)
+      button.onclick = () => edit(row,button)
       bar.append(button)
     }
     const active = row.status==='active'

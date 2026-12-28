@@ -1,0 +1,21 @@
+<nb-layout src="../layouts/app.html" title="权限分配" nav="permissions" access="policy">
+  <nb-slot name="actions"><nb-button id="new-permission" variant="outline">＋ 新增权限</nb-button></nb-slot>
+  <div class="nb-master-detail">
+    <aside data-nb-master class="nb-card nb-card-body nb-stack">
+      <h2 class="nb-heading">全局角色</h2>
+      <input type="search" class="nb-input" id="filter" aria-label="搜索角色" placeholder="搜索角色">
+      <nav class="nb-menu" id="role-list" aria-label="角色列表"></nav>
+    </aside>
+    <section class="nb-card nb-card-body nb-stack">
+      <header class="nb-page-header"><h2 class="nb-heading" id="role">请选择角色</h2><span id="count" class="nb-badge nb-badge-primary"></span></header>
+      <span class="nb-secondary">仅修改全局授权。分组用于浏览，点击分组可展开或收起。</span>
+      <input type="search" class="nb-input" id="find" aria-label="搜索权限" placeholder="搜索权限标识">
+      <div id="tree"></div>
+      <div id="changes" aria-live="polite" class="nb-secondary"></div>
+      <div role="alert" id="save-error" class="nb-alert nb-alert-danger" hidden></div>
+      <footer class="nb-actions"><nb-button id="undo" disabled>取消修改</nb-button><nb-button variant="primary" id="save" disabled>保存授权</nb-button></footer>
+    </section>
+  </div>
+  <nb-use src="../components/editor.html" title="新增权限"><nb-input label="权限标识" name="name" placeholder="例如 reports.read" required></nb-input></nb-use>
+  <script type="module" src="../scripts/permissions.js"></script>
+</nb-layout>

@@ -1,0 +1,24 @@
+<nb-layout src="../layouts/app.html" title="个人中心" nav="profile" access="any">
+  <div class="nb-grid nb-grid-auto settings">
+    <section class="nb-card nb-card-body nb-stack">
+      <h2 class="nb-heading">账户资料</h2>
+      <dl class="nb-descriptions">
+        <div><dt>用户名</dt><dd class="username"></dd></div>
+        <div><dt>全局角色</dt><dd id="roles"></dd></div>
+      </dl>
+      <form method="post" id="profile" data-right="read" class="nb-stack nb-form">
+        <nb-input label="显示名称" name="display_name" autocomplete="name"></nb-input>
+        <div role="alert" class="nb-alert nb-alert-danger" hidden></div>
+        <nb-button variant="primary" type="submit" data-right="manage">保存资料</nb-button>
+      </form>
+    </section>
+    <form method="post" class="nb-card nb-card-body nb-stack nb-form" id="password">
+      <h2 class="nb-heading">修改密码</h2>
+      <nb-input type="password" label="当前密码" name="current_password" autocomplete="current-password" required></nb-input>
+      <nb-input type="password" label="新密码" name="new_password" autocomplete="new-password" help="至少 15 个字符，修改后需重新登录。" required></nb-input>
+      <div role="alert" class="nb-alert nb-alert-danger" hidden></div>
+      <nb-button type="submit">更新密码</nb-button>
+    </form>
+  </div>
+  <script type="module" src="../scripts/profile.js"></script>
+</nb-layout>

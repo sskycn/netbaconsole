@@ -1,0 +1,11 @@
+<nb-layout src="../layouts/app.html" title="角色管理" nav="roles" access="policy">
+  <nb-slot name="actions"><nb-button id="new-role" variant="primary">＋ 新增角色</nb-button></nb-slot>
+  <div id="records"></div>
+  <section class="nb-card nb-card-body nb-stack" id="detail" hidden>
+    <header class="nb-page-header"><h2 class="nb-heading" id="role-name"></h2><a class="nb-button nb-button-outline" id="grants" href="./permissions.html">分配权限</a></header>
+    <div class="nb-flex" id="permissions"></div>
+    <a class="nb-link" id="view-users" data-right="read" href="./users.html">查看关联用户 →</a>
+  </section>
+  <nb-use src="../components/editor.html" title="编辑角色"><nb-input name="name" label="角色名称" required autocomplete="off"></nb-input></nb-use>
+  <script type="module" src="../scripts/roles.js"></script>
+</nb-layout>

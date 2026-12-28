@@ -23,30 +23,34 @@ export function editor(save, refresh) {
     refresh()
   })
   host.addEventListener('nb:close',()=>form.load({}))
-  return (title,values) => {
+  return (title,values,trigger) => {
     $('#edit-title').textContent = title
     host.querySelector('[role=alert]').hidden = true
     form.load(values)
-    panel.open()
+    panel.open(trigger)
   }
 }
 
 export function userEditor(refresh) {
-  let id
+  let id, original
   const open = editor(async (values,{setErrors,signal}) => {
     if (!id && [...values.password].length < 15) return setErrors({password:'密码至少需要 15 个字符'})
     try {
-      if (id) await api('identities/'+id,{method:'PATCH',data:{username:values.username},signal})
-      else await post('directory',values,signal)
+      if (!id) return await post('directory',values,signal)
+      const path='identities/'+id
+      const current=await api(path,{signal})
+      if (current.username!==original) return setErrors({username:'用户名已变更，请刷新后重新编辑'})
+      await api(path,{method:'PATCH',data:{username:values.username},signal})
     } catch(e) {
       if (e.status===409) return setErrors({username:'用户名已被使用'})
       throw e
     }
   },refresh)
-  return user => {
+  return (user,trigger) => {
     id = user?.id
+    original = user?.username
     $('#password-field').hidden = !!id
     $('#password-field input').disabled = !!id
-    open(id ? '编辑用户' : '新增用户',{username:user?.username || '',password:''})
+    open(id ? '编辑用户' : '新增用户',{username:user?.username || '',password:''},trigger)
   }
 }

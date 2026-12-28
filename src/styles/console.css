@@ -62,3 +62,11 @@ h2.nb-heading { font-size:17px }
   .nb-data-toolbar > .nb-field:has([type=search]) {flex-basis:100%;max-width:none}
   .nb-dialog {padding:16px}
 }
+#tree,#role-list { max-height: min(51vh, 560px); overflow:auto }
+#changes {font-size:13px;overflow-wrap:anywhere}
+#role-list .nb-menu-item {word-break:break-word}
+.nb-menu-item[aria-current=page] { color:var(--nb-color-primary);background:color-mix(in srgb,var(--nb-color-primary) 9%,var(--nb-color-surface)) }
+.nb-dropdown a,.row-actions a { text-decoration:none }
+@media (width < 48rem) { #role-list { max-height: 140px } }
+.settings {--nb-grid-min:20rem;align-items:start}
+#assign select {max-width:100%;width:auto}
