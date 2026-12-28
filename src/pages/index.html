@@ -1,0 +1,14 @@
+<nb-layout src="../layouts/app.html" title="工作台" nav="index" access="any">
+  <section class="nb-card nb-card-body nb-flex welcome">
+    <span class="avatar"></span>
+    <div><h2 class="nb-heading">你好，<span class="username"></span></h2>
+      <p class="nb-secondary" id="roles"></p></div>
+  </section>
+  <div class="nb-dashboard-grid" id="shortcuts">
+    <a class="nb-card nb-card-body shortcut" data-right="read" href="./users.html">
+      <span>用户管理</span><strong class="nb-statistic" id="total">…</strong><span class="nb-secondary">查看用户目录 →</span>
+    </a>
+  </div>
+  <button id="retry" class="nb-button" hidden>重新获取用户数量</button>
+  <script type="module" src="../scripts/home.js"></script>
+</nb-layout>

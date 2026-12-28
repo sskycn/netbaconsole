@@ -1,0 +1,10 @@
+<nb-layout src="../layouts/auth.html" title="登录">
+  <h1 class="nb-heading">登录控制台</h1>
+  <form class="nb-form nb-stack" method="post">
+    <nb-input name="username" label="用户名" autocomplete="username" required placeholder="输入用户名"></nb-input>
+    <nb-input name="password" type="password" label="密码" autocomplete="current-password" required placeholder="输入密码"></nb-input>
+    <div role="alert" class="nb-alert nb-alert-danger" hidden></div>
+    <nb-button type="submit" variant="primary" block>登录</nb-button>
+  </form>
+  <script type="module" src="../scripts/login.js"></script>
+</nb-layout>

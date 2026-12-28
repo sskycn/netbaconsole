@@ -1,0 +1,15 @@
+<nb-layout src="../layouts/app.html" nav="users" title="用户详情" access="read">
+  <nb-slot name="actions"><a class="nb-button" href="./users.html" id="back">返回列表</a><nb-button id="edit" variant="primary" data-right="manage">编辑用户</nb-button></nb-slot>
+  <section class="nb-card nb-card-body">
+    <h2 class="nb-heading">基本信息</h2>
+    <dl class="nb-descriptions">
+      <div><dt>用户名</dt><dd id="name"></dd></div>
+      <div><dt>用户 ID</dt><dd id="id"></dd></div>
+      <div><dt>账户状态</dt><dd id="status"></dd></div>
+      <div><dt>显示名称</dt><dd id="display"></dd></div>
+    </dl>
+  </section>
+  <section class="nb-card nb-card-body nb-stack" data-right="policy"><h2 class="nb-heading">全局角色</h2><div id="memberships" class="nb-flex"></div></section>
+  <nb-include src="../components/user-editor.html"></nb-include>
+  <script type="module" src="../scripts/user.js"></script>
+</nb-layout>

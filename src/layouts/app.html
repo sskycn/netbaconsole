@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-nb-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{nb:title}} · Netba Console</title>
+  <link rel="stylesheet" href="../styles/console.css">
+</head>
+<body class="nb-body" data-nav="{{nb:nav}}" data-access="{{nb:access}}">
+  <a class="nb-skip" href="#main">跳到主要内容</a>
+  <div class="nb-app" data-nb-layout="sidebar">
+    <header class="nb-app-header" data-nb-sticky>
+      <button class="nb-button nb-button-ghost" data-nb-sidebar-toggle aria-label="切换导航">
+        <svg><path d="M3 4h18v16H3zM9 4v16"/></svg>
+      </button>
+      <nav class="nb-breadcrumb" aria-label="面包屑"><ol><li><a class="nb-link" href="../pages/index.html">控制台</a></li><li aria-current="page">{{nb:title}}</li></ol></nav>
+      <div class="nb-actions">
+        <button class="nb-button nb-button-ghost" id="theme" aria-label="切换深浅主题"><svg><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></svg></button>
+        <button class="nb-button nb-button-ghost" id="account" aria-label="用户菜单"><span class="avatar"></span><span class="username"></span><svg><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="nb-dropdown" id="account-menu" hidden>
+          <button role="menuitem" id="logout">退出登录</button>
+        </div>
+      </div>
+    </header>
+    <nb-include src="../components/nav.html"></nb-include>
+    <main id="main" tabindex="-1" class="nb-app-content nb-page">
+      <div id="state" role="status" class="nb-secondary">正在加载…</div>
+      <section id="content" class="nb-stack" hidden>
+        <header class="nb-page-header"><h1 class="nb-heading">{{nb:title}}</h1><div class="nb-actions"><nb-slot name="actions"></nb-slot></div></header>
+        <nb-slot></nb-slot>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

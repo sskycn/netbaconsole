@@ -1,0 +1,6 @@
+<nb-layout src="../layouts/app.html" nav="users" title="用户管理" access="read">
+  <nb-slot name="actions"><nb-button variant="primary" id="add" data-right="manage">＋ 新增用户</nb-button></nb-slot>
+  <div id="records"></div>
+  <nb-include src="../components/user-editor.html"></nb-include>
+  <script type="module" src="../scripts/users.js"></script>
+</nb-layout>

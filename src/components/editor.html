@@ -1,0 +1,12 @@
+<dialog class="nb-dialog" id="editor" aria-labelledby="edit-title">
+  <form class="nb-stack nb-form" method="post">
+    <h2 id="edit-title" class="nb-heading">{{nb:title}}</h2>
+    <nb-slot></nb-slot>
+    <div role="alert" class="nb-alert nb-alert-danger" hidden></div>
+    <footer class="nb-actions">
+      <nb-button type="reset" variant="ghost">重置</nb-button>
+      <button type="button" class="nb-button" data-nb-close>取消</button>
+      <nb-button type="submit" variant="primary">保存</nb-button>
+    </footer>
+  </form>
+</dialog>
