@@ -66,6 +66,24 @@ async fn guard(State(app): State<Arc<App>>, request: Request, next: Next) -> Res
     response
 }
 
+fn immutable_chunk(name: &str) -> bool {
+    let Some(stem) = name.strip_suffix(".js") else {
+        return false;
+    };
+    let swc = |hash: &str| {
+        hash.len() == 12 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    };
+    if let Some(hash) = stem.strip_prefix("_netba/c/") {
+        return swc(hash);
+    }
+    // Readable SWC builds share this prefix with the original esbuild output.
+    stem.strip_prefix("_netba/chunks/chunk-")
+        .is_some_and(|hash| {
+            swc(hash)
+                || (hash.len() == 8 && hash.bytes().all(|b| matches!(b, b'A'..=b'Z' | b'2'..=b'7')))
+        })
+}
+
 async fn assets(method: Method, uri: Uri) -> Result<Response, Status> {
     let name = uri.path().trim_start_matches('/');
     let name = if name.is_empty() { "index.html" } else { name };
@@ -90,7 +108,7 @@ async fn assets(method: Method, uri: Uri) -> Result<Response, Status> {
     let bytes = tokio::fs::read(Path::new("dist").join(name))
         .await
         .map_err(|_| Status::NOT_FOUND)?;
-    let cache = if name.starts_with("_netba/chunks/chunk-") && name.ends_with(".js") {
+    let cache = if immutable_chunk(name) {
         "public, max-age=31536000, immutable"
     } else {
         "no-cache"
@@ -276,6 +294,34 @@ async fn main() -> ResultBox<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_content_named_chunks_are_immutable() {
+        for name in [
+            "_netba/c/6a38653ae751.js",
+            "_netba/chunks/chunk-6a38653ae751.js",
+            "_netba/chunks/chunk-KTO3HG6W.js",
+        ] {
+            assert!(immutable_chunk(name), "{name}");
+        }
+        for name in [
+            "index.html",
+            "scripts/login.js",
+            "_netba/netbaui.min.css",
+            "_netba/c/main.js",
+            "_netba/c/6a38653ae751.css",
+            "_netba/c/6a38653ae751.js.map",
+            "_netba/c/6a38653ae75.js",
+            "_netba/c/6a38653ae7510.js",
+            "_netba/c/6a38653ae75g.js",
+            "_netba/c/x/6a38653ae751.js",
+            "_netba/chunks/chunk-latest.js",
+            "_netba/chunks/chunk-KTO3HG60.js",
+            "other/_netba/c/6a38653ae751.js",
+        ] {
+            assert!(!immutable_chunk(name), "{name}");
+        }
+    }
 
     #[tokio::test]
     async fn early_iam_exit_terminates_frontend() {

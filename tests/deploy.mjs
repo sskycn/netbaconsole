@@ -71,6 +71,21 @@ test('Rust subpath, TLS, static 404 and current identity',async t=>{
   const browser=await chromium.launch()
   t.after(()=>browser.close())
   const page=await browser.newPage({ignoreHTTPSErrors:true})
+  const chunks=readdirSync('dist/_netba',{recursive:true})
+    .filter(name=>/^(?:c\/|chunks\/chunk-).+\.js$/.test(name))
+  assert.ok(chunks.length)
+  for(const name of chunks){
+    const response=await page.request.get(server.url+'_netba/'+name+'?v=1')
+    assert.equal(response.status(),200,name)
+    assert.equal(response.headers()['cache-control'],'public, max-age=31536000, immutable',name)
+    const hash=name.match(/([a-f0-9]{12})\.js$/)?.[1]
+    if(hash) assert.equal(createHash('sha256').update(await response.body()).digest('hex').slice(0,12),hash)
+  }
+  for(const name of ['login.html','scripts/login.js','styles/console.css']){
+    const response=await page.request.get(server.url+name)
+    assert.equal(response.status(),200,name)
+    assert.equal(response.headers()['cache-control'],'no-cache',name)
+  }
   await page.goto(server.url)
   await page.waitForSelector('[name=username]')
   await page.fill('[name=username]','admin')

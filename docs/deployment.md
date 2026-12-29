@@ -53,4 +53,6 @@ BASE=/console/ PORT=8443 target/release/netba-console
 
 使用 [带尾斜线的子路径](https://127.0.0.1:8443/console/)。恢复根部署可重新运行 `pnpm build`。`PORT` 决定服务地址和发行者，初始化和运行应一致。宿主读取进程工作目录中的 `dist`，按内容哈希缓存共享 JS，其余静态资源重新验证，API 使用 no-store。部署时整套替换资源，滚动更新应保留旧页面依赖的分块。没有二进制内嵌模式。
 
+宿主为两类内容寻址的 JS 分块发送一年期 `immutable` 缓存头。原构建使用 `_netba/chunks/chunk-<8 位 Base32>.js`，NetbaUI 0.11.0 的 SWC 构建使用 `_netba/c/<12 位小写十六进制>.js` 或 `_netba/chunks/chunk-<12 位小写十六进制>.js`。SWC 文件名使用文件 SHA-256 的前 12 位。请保留这些路径给编译器使用，内容改变时更新文件名，禁止原地替换已发布的分块。HTML、入口 JS 和 CSS 仍使用 `no-cache`。此缓存规则同时支持仓库锁定的原工具链，无需更换已有开发依赖。
+
 Cargo.lock 固定 NetbaIAM 的 Git revision 和 NetbaDB `63c7ebf1b1fbb0898ac0a347039495fd1c20a72d`。首次下载需要对应仓库的读取权限和 crates.io 访问或预热的 Cargo 缓存。本次使用同版本本地仓库和隔离缓存完成锁定构建。未验证无缓存公网下载。示例只绑定本机，未配置生产证书、外网代理、外部身份服务、数据备份或审计清理。
